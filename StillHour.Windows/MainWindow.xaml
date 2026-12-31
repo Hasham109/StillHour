@@ -1,0 +1,981 @@
+<Window x:Class="StillHour.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:StillHour.Windows.Controls"
+        xmlns:converters="clr-namespace:StillHour.Windows.Converters"
+        xmlns:models="clr-namespace:StillHour.Windows.Models"
+        x:Name="ClockWindow"
+        Title="StillHour"
+        Icon="Assets/StillHour.ico"
+        Background="{StaticResource CanvasBrush}"
+        Foreground="{StaticResource PrimaryTextBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        MinWidth="460"
+        MinHeight="320"
+        Width="1024"
+        Height="640"
+        WindowStartupLocation="Manual"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        Focusable="True"
+        FocusVisualStyle="{x:Null}"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto">
+
+    <Window.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+    </Window.Resources>
+
+    <Grid Background="{StaticResource CanvasBrush}">
+        <!-- ================================================================
+             Interactive Clock Canvas (Pure black, independently positionable widgets)
+             ================================================================ -->
+        <Canvas x:Name="WidgetCanvas"
+                Background="Transparent"
+                Opacity="{Binding DisplayBrightness}"
+                MouseLeftButtonDown="OnCanvasMouseLeftButtonDown"
+                SizeChanged="OnWidgetCanvasSizeChanged">
+
+            <!-- Magnetic center alignment guides (shown ONLY while actively dragging & snapped) -->
+            <Line x:Name="VerticalCenterGuide"
+                  Stroke="#668AB4F8"
+                  StrokeThickness="1"
+                  StrokeDashArray="4 4"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False"
+                  Panel.ZIndex="1" />
+
+            <Line x:Name="HorizontalCenterGuide"
+                  Stroke="#668AB4F8"
+                  StrokeThickness="1"
+                  StrokeDashArray="4 4"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False"
+                  Panel.ZIndex="1" />
+
+            <!-- 1. Battery Indicator Widget -->
+            <controls:EditableCanvasWidget x:Name="BatteryWidget"
+                                           Panel.ZIndex="3"
+                                           ElementId="{x:Static models:CanvasElementId.Battery}"
+                                           Label="Battery"
+                                           Visibility="{Binding ShowBattery, Converter={StaticResource BoolToVisibility}}"
+                                           IsEditMode="{Binding IsEditMode}"
+                                           IsSelected="{Binding IsBatterySelected}"
+                                           ScalePercentText="{Binding BatteryScaleText}"
+                                           SizeChanged="OnAnyWidgetSizeChanged"
+                                           WidgetSelected="OnWidgetSelected"
+                                           DragStarted="OnWidgetDragStarted"
+                                           DragMoved="OnWidgetDragMoved"
+                                           DragCompleted="OnWidgetDragCompleted"
+                                           ResizeStarted="OnWidgetResizeStarted"
+                                           ResizeMoved="OnWidgetResizeMoved"
+                                           ResizeCompleted="OnWidgetResizeCompleted">
+                <controls:BatteryIndicator Status="{Binding BatteryStatus}">
+                    <controls:BatteryIndicator.LayoutTransform>
+                        <ScaleTransform ScaleX="{Binding EffectiveBatteryScale}"
+                                        ScaleY="{Binding EffectiveBatteryScale}" />
+                    </controls:BatteryIndicator.LayoutTransform>
+                </controls:BatteryIndicator>
+            </controls:EditableCanvasWidget>
+
+            <!-- 2. Primary Live Time Widget -->
+            <controls:EditableCanvasWidget x:Name="TimeWidget"
+                                           Panel.ZIndex="2"
+                                           ElementId="{x:Static models:CanvasElementId.Time}"
+                                           Label="Time"
+                                           IsEditMode="{Binding IsEditMode}"
+                                           IsSelected="{Binding IsTimeSelected}"
+                                           ScalePercentText="{Binding TimeScaleText}"
+                                           SizeChanged="OnAnyWidgetSizeChanged"
+                                           WidgetSelected="OnWidgetSelected"
+                                           DragStarted="OnWidgetDragStarted"
+                                           DragMoved="OnWidgetDragMoved"
+                                           DragCompleted="OnWidgetDragCompleted"
+                                           ResizeStarted="OnWidgetResizeStarted"
+                                           ResizeMoved="OnWidgetResizeMoved"
+                                           ResizeCompleted="OnWidgetResizeCompleted">
+                <TextBlock HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           FontFamily="{StaticResource DisplayFontFamily}"
+                           Foreground="{StaticResource PrimaryTextBrush}"
+                           Typography.NumeralAlignment="Tabular"
+                           Typography.NumeralStyle="Lining"
+                           AutomationProperties.Name="{Binding FullTimeAccessibleName}"
+                           AutomationProperties.LiveSetting="Off">
+                    <Run Text="{Binding TimeDigits, Mode=OneWay}"
+                         FontSize="{Binding EffectiveTimeFontSize}"
+                         FontWeight="{Binding TimeFontWeightValue}" /><Run
+                         Text="{Binding FormattedTimePeriod, Mode=OneWay}"
+                         FontSize="{Binding EffectivePeriodFontSize}"
+                         FontWeight="Medium"
+                         Foreground="{StaticResource PeriodTextBrush}" />
+                </TextBlock>
+            </controls:EditableCanvasWidget>
+
+            <!-- 3. Weekday & Full Date Widget -->
+            <controls:EditableCanvasWidget x:Name="DateWidget"
+                                           Panel.ZIndex="2"
+                                           ElementId="{x:Static models:CanvasElementId.Date}"
+                                           Label="Date"
+                                           Visibility="{Binding ShowDate, Converter={StaticResource BoolToVisibility}}"
+                                           IsEditMode="{Binding IsEditMode}"
+                                           IsSelected="{Binding IsDateSelected}"
+                                           ScalePercentText="{Binding DateScaleText}"
+                                           SizeChanged="OnAnyWidgetSizeChanged"
+                                           WidgetSelected="OnWidgetSelected"
+                                           DragStarted="OnWidgetDragStarted"
+                                           DragMoved="OnWidgetDragMoved"
+                                           DragCompleted="OnWidgetDragCompleted"
+                                           ResizeStarted="OnWidgetResizeStarted"
+                                           ResizeMoved="OnWidgetResizeMoved"
+                                           ResizeCompleted="OnWidgetResizeCompleted">
+                <TextBlock HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           MaxWidth="{Binding DateMaxWidth}"
+                           FontFamily="{StaticResource UiFontFamily}"
+                           FontSize="{Binding EffectiveDateFontSize}"
+                           FontWeight="Normal"
+                           Foreground="{StaticResource SecondaryTextBrush}"
+                           Text="{Binding DateText}"
+                           AutomationProperties.Name="{Binding DateText}" />
+            </controls:EditableCanvasWidget>
+
+            <!-- 4. Countdown Timer / Stopwatch Widget -->
+            <controls:EditableCanvasWidget x:Name="TimerWidget"
+                                           Panel.ZIndex="3"
+                                           ElementId="{x:Static models:CanvasElementId.Timer}"
+                                           Label="Timer"
+                                           Visibility="{Binding ShowTimer, Converter={StaticResource BoolToVisibility}}"
+                                           IsEditMode="{Binding IsEditMode}"
+                                           IsSelected="{Binding IsTimerSelected}"
+                                           ScalePercentText="{Binding TimerScaleText}"
+                                           SizeChanged="OnAnyWidgetSizeChanged"
+                                           WidgetSelected="OnWidgetSelected"
+                                           DragStarted="OnWidgetDragStarted"
+                                           DragMoved="OnWidgetDragMoved"
+                                           DragCompleted="OnWidgetDragCompleted"
+                                           ResizeStarted="OnWidgetResizeStarted"
+                                           ResizeMoved="OnWidgetResizeMoved"
+                                           ResizeCompleted="OnWidgetResizeCompleted">
+                <controls:TimerDisplay Snapshot="{Binding TimerSnapshot}"
+                                       DigitFontSize="{Binding EffectiveTimerFontSize}"
+                                       CaptionFontSize="{Binding EffectiveTimerCaptionFontSize}"
+                                       ShowInlineActions="{Binding ShowTimerInlineActions}"
+                                       ToggleStartPauseCommand="{Binding TimerToggleStartPauseCommand}"
+                                       ResetCommand="{Binding TimerResetCommand}"
+                                       AddOneMinuteCommand="{Binding TimerAddOneMinuteCommand}" />
+            </controls:EditableCanvasWidget>
+        </Canvas>
+
+        <!-- ================================================================
+             Transient Bottom Chrome (Hidden after 5s idle; hidden in Edit Mode)
+             ================================================================ -->
+        <Grid x:Name="TransientChromeBar"
+              Panel.ZIndex="10"
+              VerticalAlignment="Bottom"
+              Margin="{Binding SafeInset, ElementName=ClockWindow}"
+              Opacity="0"
+              Visibility="{Binding IsEditMode, Converter={StaticResource InverseBoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Bottom-left quiet icon cluster: Settings, Timer, Edit Layout -->
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        MouseEnter="OnChromeMouseEnter"
+                        MouseLeave="OnChromeMouseLeave">
+                <!-- Open Settings (S) -->
+                <Button x:Name="SettingsButton"
+                        Style="{StaticResource SubtleIconButtonStyle}"
+                        Command="{Binding ToggleSettingsCommand}"
+                        ToolTip="Open settings (S)"
+                        AutomationProperties.Name="Open settings"
+                        AutomationProperties.AcceleratorKey="S"
+                        GotKeyboardFocus="OnChromeGotKeyboardFocus"
+                        LostKeyboardFocus="OnChromeLostKeyboardFocus">
+                    <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M 19.14,12.94 C 19.18,12.64 19.20,12.33 19.20,12.00 C 19.20,11.67 19.18,11.36 19.13,11.06 L 21.16,9.48 C 21.34,9.34 21.39,9.07 21.28,8.87 L 19.36,5.55 C 19.24,5.33 18.99,5.26 18.77,5.33 L 16.38,6.29 C 15.88,5.91 15.35,5.59 14.76,5.35 L 14.40,2.81 C 14.36,2.57 14.16,2.40 13.92,2.40 L 10.08,2.40 C 9.84,2.40 9.65,2.57 9.61,2.81 L 9.25,5.35 C 8.66,5.59 8.12,5.92 7.63,6.29 L 5.24,5.33 C 5.02,5.25 4.77,5.33 4.65,5.55 L 2.74,8.87 C 2.62,9.08 2.66,9.34 2.86,9.48 L 4.89,11.06 C 4.84,11.36 4.80,11.69 4.80,12.00 C 4.80,12.31 4.82,12.64 4.87,12.94 L 2.84,14.52 C 2.66,14.66 2.61,14.93 2.72,15.13 L 4.64,18.45 C 4.76,18.67 5.01,18.74 5.23,18.67 L 7.62,17.71 C 8.12,18.09 8.65,18.41 9.24,18.65 L 9.60,21.19 C 9.65,21.43 9.84,21.60 10.08,21.60 L 13.92,21.60 C 14.16,21.60 14.36,21.43 14.39,21.19 L 14.75,18.65 C 15.34,18.41 15.88,18.09 16.37,17.71 L 18.76,18.67 C 18.98,18.75 19.23,18.67 19.35,18.45 L 21.27,15.13 C 21.39,14.91 21.34,14.66 21.15,14.52 Z M 12.00,15.60 C 10.02,15.60 8.40,13.98 8.40,12.00 C 8.40,10.02 10.02,8.40 12.00,8.40 C 13.98,8.40 15.60,10.02 15.60,12.00 C 15.60,13.98 13.98,15.60 12.00,15.60 Z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+
+                <!-- Open Timer (T) -->
+                <Button x:Name="TimerButton"
+                        Margin="6,0,0,0"
+                        Style="{StaticResource SubtleIconButtonStyle}"
+                        Command="{Binding ToggleTimerPanelCommand}"
+                        ToolTip="Open timer (T)"
+                        AutomationProperties.Name="Open timer"
+                        AutomationProperties.AcceleratorKey="T"
+                        GotKeyboardFocus="OnChromeGotKeyboardFocus"
+                        LostKeyboardFocus="OnChromeLostKeyboardFocus">
+                    <Grid Width="20" Height="20">
+                        <Viewbox Width="18" Height="18">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M 9,2 H 15 M 12,2 V 5"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" />
+                                <Ellipse Canvas.Left="4" Canvas.Top="5.5" Width="16" Height="16"
+                                         Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                         StrokeThickness="2" />
+                                <Path Data="M 12,13.5 L 15.5,10"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" />
+                            </Canvas>
+                        </Viewbox>
+                        <!-- Subtle active indicator dot while timer is running -->
+                        <Ellipse Width="5" Height="5"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Top"
+                                 Fill="{StaticResource PrimaryTextBrush}"
+                                 Visibility="{Binding IsTimerRunning, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                </Button>
+
+                <!-- Edit Interface Layout (E) -->
+                <Button x:Name="EditLayoutButton"
+                        Margin="6,0,0,0"
+                        Style="{StaticResource SubtleIconButtonStyle}"
+                        Command="{Binding ToggleEditModeCommand}"
+                        ToolTip="Edit interface layout — drag and resize (E)"
+                        AutomationProperties.Name="Edit interface layout"
+                        AutomationProperties.AcceleratorKey="E"
+                        GotKeyboardFocus="OnChromeGotKeyboardFocus"
+                        LostKeyboardFocus="OnChromeLostKeyboardFocus">
+                    <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                            <!-- Clean move/layout icon -->
+                            <Path Data="M 12,3 V 21 M 3,12 H 21 M 9,6 L 12,3 L 15,6 M 9,18 L 12,21 L 15,18 M 6,9 L 3,12 L 6,15 M 18,9 L 21,12 L 18,15"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </StackPanel>
+
+            <TextBlock Grid.Column="1"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Margin="12,0"
+                       FontFamily="{StaticResource UiFontFamily}"
+                       FontSize="13"
+                       Foreground="{StaticResource SecondaryTextBrush}"
+                       Text="{Binding FullScreenHintText}"
+                       TextTrimming="CharacterEllipsis"
+                       IsHitTestVisible="False" />
+
+            <!-- Right spacer balances the left 3-button cluster -->
+            <Border Grid.Column="2" Width="132" Height="40" IsHitTestVisible="False" />
+        </Grid>
+
+        <!-- ================================================================
+             Interactive Interface Edit Mode Toolbar (Top-center + bottom hint)
+             ================================================================ -->
+        <Grid x:Name="EditModeChrome"
+              Panel.ZIndex="15"
+              Visibility="{Binding IsEditMode, Converter={StaticResource BoolToVisibility}}">
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Margin="16,18,16,0"
+                    Padding="12,8"
+                    Background="{StaticResource ControlSurfaceBrush}"
+                    BorderBrush="{StaticResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    AutomationProperties.Name="Edit interface layout toolbar">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Selected widget badge + fine scale controls -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,10,2">
+                        <TextBlock Text="{Binding SelectedElementLabel}"
+                                   FontFamily="{StaticResource UiFontFamily}"
+                                   FontSize="13.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="4,0,8,0" />
+
+                        <Button Content="−"
+                                MinWidth="32"
+                                Style="{StaticResource CompactPillButtonStyle}"
+                                Command="{Binding DecreaseSelectedScaleCommand}"
+                                ToolTip="Make smaller (-)"
+                                AutomationProperties.Name="Decrease selected item size" />
+
+                        <Button Content="{Binding SelectedElementScaleText}"
+                                MinWidth="54"
+                                Margin="4,0"
+                                Style="{StaticResource CompactPillButtonStyle}"
+                                Command="{Binding ResetSelectedScaleCommand}"
+                                ToolTip="Reset selected item size to 100% (0)"
+                                AutomationProperties.Name="Reset selected item scale to 100 percent" />
+
+                        <Button Content="+"
+                                MinWidth="32"
+                                Style="{StaticResource CompactPillButtonStyle}"
+                                Command="{Binding IncreaseSelectedScaleCommand}"
+                                ToolTip="Make larger (+)"
+                                AutomationProperties.Name="Increase selected item size" />
+                    </StackPanel>
+
+                    <Border Width="1" Height="22" Background="{StaticResource ControlDividerBrush}" Margin="0,2,10,2" />
+
+                    <!-- Element visibility & magnetic snap toggles -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,10,2">
+                        <ToggleButton Content="Date"
+                                      Style="{StaticResource CompactTogglePillStyle}"
+                                      IsChecked="{Binding ShowDate, Mode=TwoWay}"
+                                      ToolTip="Show or hide date"
+                                      AutomationProperties.Name="Toggle date visibility" />
+
+                        <ToggleButton Content="Battery"
+                                      Margin="6,0,0,0"
+                                      Style="{StaticResource CompactTogglePillStyle}"
+                                      IsChecked="{Binding ShowBattery, Mode=TwoWay}"
+                                      ToolTip="Show or hide battery"
+                                      AutomationProperties.Name="Toggle battery visibility" />
+
+                        <ToggleButton Content="Timer"
+                                      Margin="6,0,0,0"
+                                      Style="{StaticResource CompactTogglePillStyle}"
+                                      IsChecked="{Binding ShowTimer, Mode=TwoWay}"
+                                      ToolTip="Show or hide timer"
+                                      AutomationProperties.Name="Toggle timer visibility" />
+
+                        <ToggleButton Content="Snap"
+                                      Margin="6,0,0,0"
+                                      Style="{StaticResource CompactTogglePillStyle}"
+                                      IsChecked="{Binding SnapToGuides, Mode=TwoWay}"
+                                      ToolTip="Snap to center alignment guides while dragging"
+                                      AutomationProperties.Name="Toggle magnetic snap guides" />
+                    </StackPanel>
+
+                    <Border Width="1" Height="22" Background="{StaticResource ControlDividerBrush}" Margin="0,2,10,2" />
+
+                    <!-- Reset & Done actions -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
+                        <Button Content="Reset layout"
+                                Style="{StaticResource CompactPillButtonStyle}"
+                                Command="{Binding ResetLayoutCommand}"
+                                ToolTip="Restore default positions, sizes, and appearance"
+                                AutomationProperties.Name="Reset interface layout to default" />
+
+                        <Button x:Name="EditModeDoneButton"
+                                Margin="8,0,0,0"
+                                Content="Done"
+                                Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding ExitEditModeCommand}"
+                                ToolTip="Finish editing layout (Esc)"
+                                AutomationProperties.Name="Done editing layout" />
+                    </StackPanel>
+                </WrapPanel>
+            </Border>
+
+            <!-- Quiet instruction bar at the bottom during Edit Mode -->
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Margin="16,0,16,18"
+                    Padding="14,7"
+                    Background="#CC151515"
+                    BorderBrush="{StaticResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    IsHitTestVisible="False">
+                <TextBlock Text="Drag items to move  ·  Drag corners to resize  ·  Arrow keys nudge  ·  +/- resize  ·  Esc Done"
+                           FontFamily="{StaticResource UiFontFamily}"
+                           FontSize="12.5"
+                           Foreground="{StaticResource SecondaryTextBrush}" />
+            </Border>
+        </Grid>
+
+        <!-- ================================================================
+             Timer Drawer Overlay (Compact dark surface #151515)
+             ================================================================ -->
+        <Grid x:Name="TimerOverlayRoot"
+              Panel.ZIndex="20"
+              Visibility="Collapsed"
+              Opacity="0">
+            <Border Background="#01000000"
+                    MouseLeftButtonDown="OnTimerBackdropMouseDown" />
+
+            <Border x:Name="TimerPanel"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Margin="{Binding SettingsPanelMargin, ElementName=ClockWindow}"
+                    Width="336"
+                    MaxWidth="{Binding SettingsPanelMaxWidth, ElementName=ClockWindow}"
+                    MaxHeight="{Binding SettingsPanelMaxHeight, ElementName=ClockWindow}"
+                    Background="{StaticResource ControlSurfaceBrush}"
+                    BorderBrush="{StaticResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    AutomationProperties.Name="Timer panel">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="18,12,14,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="Timer"
+                                   FontFamily="{StaticResource UiFontFamily}"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <Button x:Name="CloseTimerButton"
+                                Grid.Column="1"
+                                TabIndex="100"
+                                Content="Close"
+                                Style="{StaticResource CloseHeaderButtonStyle}"
+                                Command="{Binding CloseTimerPanelCommand}"
+                                AutomationProperties.Name="Close timer panel"
+                                ToolTip="Close timer (Esc)" />
+                    </Grid>
+
+                    <Border Grid.Row="0"
+                            VerticalAlignment="Bottom"
+                            Height="1"
+                            Background="{StaticResource ControlDividerBrush}" />
+
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Focusable="False">
+                        <StackPanel Margin="16,12,16,16">
+                            <!-- Mode segmented selector: Countdown / Stopwatch -->
+                            <Border Background="#0E0E0E"
+                                    BorderBrush="{StaticResource ControlBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="3"
+                                    Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <RadioButton x:Name="TimerCountdownOption"
+                                                 Grid.Column="0"
+                                                 TabIndex="10"
+                                                 GroupName="TimerModeGroup"
+                                                 Content="Countdown"
+                                                 Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                 IsChecked="{Binding IsTimerCountdownMode, Mode=TwoWay}"
+                                                 AutomationProperties.Name="Countdown mode" />
+
+                                    <RadioButton x:Name="TimerStopwatchOption"
+                                                 Grid.Column="2"
+                                                 TabIndex="11"
+                                                 GroupName="TimerModeGroup"
+                                                 Content="Stopwatch"
+                                                 Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                 IsChecked="{Binding IsTimerStopwatchMode, Mode=TwoWay}"
+                                                 AutomationProperties.Name="Stopwatch mode" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Live readout inside drawer -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,2,0,12">
+                                <TextBlock Text="{Binding TimerSnapshot.FormattedTime}"
+                                           HorizontalAlignment="Center"
+                                           FontFamily="{StaticResource DisplayFontFamily}"
+                                           FontSize="42"
+                                           FontWeight="SemiBold"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Typography.NumeralStyle="Lining">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <TextBlock Text="{Binding TimerSnapshot.StatusLabel}"
+                                           HorizontalAlignment="Center"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           Visibility="{Binding TimerSnapshot.HasStatusLabel, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                            <!-- Primary transport controls -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="TimerStartPauseButton"
+                                        Grid.Column="0"
+                                        TabIndex="20"
+                                        Content="{Binding TimerSnapshot.PrimaryActionLabel}"
+                                        Style="{StaticResource PrimaryActionButtonStyle}"
+                                        Command="{Binding TimerToggleStartPauseCommand}"
+                                        AutomationProperties.Name="{Binding TimerSnapshot.PrimaryActionLabel}" />
+
+                                <Button Grid.Column="2"
+                                        TabIndex="21"
+                                        Content="Reset"
+                                        MinWidth="68"
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Command="{Binding TimerResetCommand}"
+                                        AutomationProperties.Name="Reset timer" />
+
+                                <Button Grid.Column="3"
+                                        TabIndex="22"
+                                        Margin="8,0,0,0"
+                                        Content="+1m"
+                                        MinWidth="54"
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Command="{Binding TimerAddOneMinuteCommand}"
+                                        Visibility="{Binding IsTimerCountdownMode, Converter={StaticResource BoolToVisibility}}"
+                                        AutomationProperties.Name="Add one minute" />
+                            </Grid>
+
+                            <!-- Countdown presets & custom H/M/S steppers -->
+                            <StackPanel Visibility="{Binding IsTimerCountdownMode, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="Quick presets"
+                                           FontSize="13"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           Margin="0,0,0,8" />
+
+                                <UniformGrid Columns="3" Margin="0,0,0,14">
+                                    <Button Content="5 min" Margin="0,0,6,6" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="5" />
+                                    <Button Content="10 min" Margin="3,0,3,6" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="10" />
+                                    <Button Content="15 min" Margin="6,0,0,6" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="15" />
+                                    <Button Content="25 min" Margin="0,0,6,0" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="25" />
+                                    <Button Content="45 min" Margin="3,0,3,0" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="45" />
+                                    <Button Content="60 min" Margin="6,0,0,0" Style="{StaticResource CompactPillButtonStyle}"
+                                            Command="{Binding ApplyTimerPresetCommand}" CommandParameter="60" />
+                                </UniformGrid>
+
+                                <TextBlock Text="Custom duration"
+                                           FontSize="13"
+                                           Foreground="{StaticResource SecondaryTextBrush}"
+                                           Margin="0,0,0,8" />
+
+                                <UniformGrid Columns="3" Margin="0,0,0,12">
+                                    <!-- Hours -->
+                                    <Border Margin="0,0,4,0" Padding="6" Background="#0E0E0E" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="8">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="Hours" HorizontalAlignment="Center" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Button Content="−" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerHoursCommand}" CommandParameter="-1"
+                                                        AutomationProperties.Name="Decrease hours" />
+                                                <TextBlock Text="{Binding ConfiguredTimerHoursText}" Width="30" TextAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="14" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                                <Button Content="+" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerHoursCommand}" CommandParameter="1"
+                                                        AutomationProperties.Name="Increase hours" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Minutes -->
+                                    <Border Margin="2,0,2,0" Padding="6" Background="#0E0E0E" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="8">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="Min" HorizontalAlignment="Center" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Button Content="−" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerMinutesCommand}" CommandParameter="-1"
+                                                        AutomationProperties.Name="Decrease minutes" />
+                                                <TextBlock Text="{Binding ConfiguredTimerMinutesText}" Width="30" TextAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="14" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                                <Button Content="+" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerMinutesCommand}" CommandParameter="1"
+                                                        AutomationProperties.Name="Increase minutes" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Seconds -->
+                                    <Border Margin="4,0,0,0" Padding="6" Background="#0E0E0E" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="8">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="Sec" HorizontalAlignment="Center" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Button Content="−" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerSecondsCommand}" CommandParameter="-15"
+                                                        AutomationProperties.Name="Decrease seconds by 15" />
+                                                <TextBlock Text="{Binding ConfiguredTimerSecondsText}" Width="30" TextAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="14" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                                <Button Content="+" MinWidth="26" MinHeight="28" Padding="0" Style="{StaticResource CompactPillButtonStyle}"
+                                                        Command="{Binding AdjustTimerSecondsCommand}" CommandParameter="15"
+                                                        AutomationProperties.Name="Increase seconds by 15" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{StaticResource ControlDividerBrush}" Margin="0,2,0,8" />
+
+                            <!-- Show timer on screen toggle -->
+                            <CheckBox Style="{StaticResource SettingToggleRowStyle}"
+                                      Padding="4,5"
+                                      IsChecked="{Binding ShowTimer, Mode=TwoWay}"
+                                      AutomationProperties.Name="Show timer on screen">
+                                <TextBlock Text="Show timer on screen"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           FontSize="14" />
+                            </CheckBox>
+
+                            <!-- Completion sound toggle -->
+                            <CheckBox Style="{StaticResource SettingToggleRowStyle}"
+                                      Padding="4,5"
+                                      IsChecked="{Binding TimerSoundEnabled, Mode=TwoWay}"
+                                      Visibility="{Binding IsTimerCountdownMode, Converter={StaticResource BoolToVisibility}}"
+                                      AutomationProperties.Name="Play sound when timer completes">
+                                <TextBlock Text="Play sound when done"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           FontSize="14" />
+                            </CheckBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ================================================================
+             Settings Overlay (Compact dark surface #151515, never glass)
+             ================================================================ -->
+        <Grid x:Name="SettingsOverlayRoot"
+              Panel.ZIndex="20"
+              Visibility="Collapsed"
+              Opacity="0">
+            <Border x:Name="SettingsBackdrop"
+                    Background="#01000000"
+                    MouseLeftButtonDown="OnSettingsBackdropMouseDown" />
+
+            <Border x:Name="SettingsPanel"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Margin="{Binding SettingsPanelMargin, ElementName=ClockWindow}"
+                    Width="336"
+                    MaxWidth="{Binding SettingsPanelMaxWidth, ElementName=ClockWindow}"
+                    MaxHeight="{Binding SettingsPanelMaxHeight, ElementName=ClockWindow}"
+                    Background="{StaticResource ControlSurfaceBrush}"
+                    BorderBrush="{StaticResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    AutomationProperties.Name="Settings panel">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header: Settings title + plainly labeled Close button -->
+                    <Grid Grid.Row="0" Margin="18,12,14,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="Settings"
+                                   FontFamily="{StaticResource UiFontFamily}"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <Button x:Name="CloseSettingsButton"
+                                Grid.Column="1"
+                                TabIndex="100"
+                                Content="Close"
+                                Style="{StaticResource CloseHeaderButtonStyle}"
+                                Command="{Binding CloseSettingsCommand}"
+                                AutomationProperties.Name="Close settings"
+                                ToolTip="Close settings (Esc)" />
+                    </Grid>
+
+                    <Border Grid.Row="0"
+                            VerticalAlignment="Bottom"
+                            Height="1"
+                            Background="{StaticResource ControlDividerBrush}" />
+
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Focusable="False">
+                        <StackPanel Margin="10,8,10,14">
+
+                            <!-- 1. Time format (12-hour / 24-hour segmented choice) -->
+                            <StackPanel Margin="8,2,8,8">
+                                <TextBlock Text="Time format"
+                                           FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="14"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <Border Background="#0E0E0E"
+                                        BorderBrush="{StaticResource ControlBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="3"
+                                        PreviewKeyDown="OnTimeFormatGroupPreviewKeyDown">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <RadioButton x:Name="Format12HourOption"
+                                                     Grid.Column="0"
+                                                     TabIndex="10"
+                                                     GroupName="TimeFormatGroup"
+                                                     Content="12-hour"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding Use12HourFormat, Mode=TwoWay}"
+                                                     AutomationProperties.Name="12-hour time format" />
+
+                                        <RadioButton x:Name="Format24HourOption"
+                                                     Grid.Column="2"
+                                                     TabIndex="11"
+                                                     GroupName="TimeFormatGroup"
+                                                     Content="24-hour"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding Use24HourFormat, Mode=TwoWay}"
+                                                     AutomationProperties.Name="24-hour time format" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- 2. Show seconds -->
+                            <CheckBox TabIndex="20"
+                                      Style="{StaticResource SettingToggleRowStyle}"
+                                      IsChecked="{Binding ShowSeconds, Mode=TwoWay}"
+                                      AutomationProperties.Name="Show seconds">
+                                <TextBlock Text="Show seconds"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           FontSize="14" />
+                            </CheckBox>
+
+                            <!-- 3. Start in full screen -->
+                            <CheckBox TabIndex="30"
+                                      Style="{StaticResource SettingToggleRowStyle}"
+                                      IsChecked="{Binding StartInFullScreen, Mode=TwoWay}"
+                                      AutomationProperties.Name="Start in full screen">
+                                <TextBlock Text="Start in full screen"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           FontSize="14" />
+                            </CheckBox>
+
+                            <!-- 4. Always on top -->
+                            <CheckBox TabIndex="40"
+                                      Style="{StaticResource SettingToggleRowStyle}"
+                                      IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
+                                      AutomationProperties.Name="Always on top">
+                                <StackPanel>
+                                    <TextBlock Text="Always on top"
+                                               Foreground="{StaticResource PrimaryTextBrush}"
+                                               FontSize="14" />
+                                    <TextBlock Text="Keep the clock above other windows."
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               FontSize="12"
+                                               Margin="0,2,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+
+                            <!-- 5. Keep screen awake -->
+                            <CheckBox TabIndex="50"
+                                      Style="{StaticResource SettingToggleRowStyle}"
+                                      IsChecked="{Binding KeepScreenAwake, Mode=TwoWay}"
+                                      ToolTip="Prevents display and system idle sleep while enabled; restores normal power behavior when disabled or closed."
+                                      AutomationProperties.Name="Keep screen awake">
+                                <StackPanel>
+                                    <TextBlock Text="Keep screen awake"
+                                               Foreground="{StaticResource PrimaryTextBrush}"
+                                               FontSize="14" />
+                                    <TextBlock Text="Prevent display sleep while enabled."
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               FontSize="12"
+                                               Margin="0,2,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+
+                            <!-- 6. Monitor selector -->
+                            <StackPanel Margin="8,6,8,2">
+                                <TextBlock Text="Monitor"
+                                           FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="14"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <ComboBox TabIndex="60"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          ItemsSource="{Binding Monitors}"
+                                          SelectedItem="{Binding SelectedMonitor, Mode=TwoWay}"
+                                          DisplayMemberPath="DisplayLabel"
+                                          AutomationProperties.Name="Select display monitor" />
+                            </StackPanel>
+
+                            <!-- Interface Editing & Appearance Section -->
+                            <Border Height="1"
+                                    Margin="8,12,8,10"
+                                    Background="{StaticResource ControlDividerBrush}" />
+
+                            <!-- Clock Weight -->
+                            <StackPanel Margin="8,0,8,10">
+                                <TextBlock Text="Clock weight"
+                                           FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="14"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <Border Background="#0E0E0E"
+                                        BorderBrush="{StaticResource ControlBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="3">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <RadioButton Grid.Column="0"
+                                                     TabIndex="62"
+                                                     GroupName="TimeWeightGroup"
+                                                     Content="Light"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsTimeWeightLight, Mode=TwoWay}" />
+
+                                        <RadioButton Grid.Column="2"
+                                                     TabIndex="63"
+                                                     GroupName="TimeWeightGroup"
+                                                     Content="Regular"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsTimeWeightRegular, Mode=TwoWay}" />
+
+                                        <RadioButton Grid.Column="4"
+                                                     TabIndex="64"
+                                                     GroupName="TimeWeightGroup"
+                                                     Content="Bold"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsTimeWeightSemiBold, Mode=TwoWay}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Display Brightness -->
+                            <StackPanel Margin="8,0,8,10">
+                                <Grid Margin="0,0,0,2">
+                                    <TextBlock Text="Brightness"
+                                               FontSize="14"
+                                               Foreground="{StaticResource PrimaryTextBrush}" />
+                                    <TextBlock Text="{Binding DisplayBrightnessText}"
+                                               HorizontalAlignment="Right"
+                                               FontSize="13"
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               Typography.NumeralAlignment="Tabular" />
+                                </Grid>
+                                <Slider TabIndex="65"
+                                        Minimum="0.35"
+                                        Maximum="1.0"
+                                        TickFrequency="0.05"
+                                        SmallChange="0.05"
+                                        LargeChange="0.1"
+                                        Style="{StaticResource DarkSliderStyle}"
+                                        Value="{Binding DisplayBrightness, Mode=TwoWay}"
+                                        AutomationProperties.Name="Display brightness" />
+                            </StackPanel>
+
+                            <!-- Edit Interface Layout + Reset -->
+                            <Grid Margin="8,0,8,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0"
+                                        TabIndex="66"
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Content="Edit interface layout"
+                                        Command="{Binding EnterEditModeCommand}"
+                                        AutomationProperties.Name="Edit interface layout"
+                                        ToolTip="Drag and resize time, date, battery, and timer (E)" />
+
+                                <Button Grid.Column="1"
+                                        TabIndex="67"
+                                        Margin="8,0,0,0"
+                                        MinWidth="68"
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Content="Reset"
+                                        Command="{Binding ResetLayoutCommand}"
+                                        Visibility="{Binding UseCustomLayout, Converter={StaticResource BoolToVisibility}}"
+                                        AutomationProperties.Name="Reset layout to default"
+                                        ToolTip="Reset positions and sizes to default" />
+                            </Grid>
+
+                            <!-- Divider before window and exit actions -->
+                            <Border Height="1"
+                                    Margin="8,12,8,10"
+                                    Background="{StaticResource ControlDividerBrush}" />
+
+                            <Button TabIndex="70"
+                                    Margin="8,0,8,0"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Content="{Binding FullScreenActionLabel}"
+                                    Command="{Binding ToggleFullScreenCommand}"
+                                    AutomationProperties.Name="{Binding FullScreenActionLabel}"
+                                    ToolTip="Toggle full screen (F11)" />
+
+                            <Button TabIndex="80"
+                                    Margin="8,10,8,0"
+                                    Style="{StaticResource DangerActionButtonStyle}"
+                                    Content="Close app"
+                                    Command="{Binding CloseAppCommand}"
+                                    AutomationProperties.Name="Close application"
+                                    ToolTip="Close StillHour (Alt+F4)" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
