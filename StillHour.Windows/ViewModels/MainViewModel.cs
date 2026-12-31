@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Media;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using StillHour.Windows.Models;
 using StillHour.Windows.Services;
@@ -146,6 +147,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IncreaseSelectedScaleCommand = new RelayCommand(() => AdjustSelectedElementScale(0.10));
         DecreaseSelectedScaleCommand = new RelayCommand(() => AdjustSelectedElementScale(-0.10));
         ResetSelectedScaleCommand = new RelayCommand(() => SetElementScale(SelectedElement, 1.0, persist: true));
+        CycleClockFontCommand = new RelayCommand(CycleClockFont);
 
         _clockService.Configure(_settings.Use24HourFormat, _settings.ShowSeconds);
         _clock = _clockService.CurrentSnapshot;
@@ -194,8 +196,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand IncreaseSelectedScaleCommand { get; }
     public ICommand DecreaseSelectedScaleCommand { get; }
     public ICommand ResetSelectedScaleCommand { get; }
+    public ICommand CycleClockFontCommand { get; }
 
     public ObservableCollection<MonitorInfo> Monitors { get; }
+    public IReadOnlyList<ClockFontOption> ClockFontOptions => ClockFontCatalog.All;
 
     // Clock display
     public string TimeDigits => _clock.TimeDigits;
@@ -543,6 +547,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { if (value) SetTimeFontWeight("SemiBold"); }
     }
 
+    public ClockFontStyle ClockFontStyleValue => ClockFontCatalog.ParseOrDefault(_settings.Layout.ClockFont);
+
+    public ClockFontOption SelectedClockFontOption
+    {
+        get => ClockFontCatalog.GetOption(ClockFontStyleValue);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            SetClockFontStyle(value.Style);
+        }
+    }
+
+    public FontFamily ClockFontFamily => new(SelectedClockFontOption.FontFamilyName);
+
+    public bool IsSevenSegmentFont => SelectedClockFontOption.IsSevenSegment;
+
+    public double SevenSegmentSlantDegrees => SelectedClockFontOption.SlantDegrees;
+
+    public double EffectiveSevenSegmentTimeHeight => Math.Round(_effectiveTimeFontSize * 0.76, 1);
+
+    public double EffectiveSevenSegmentTimerHeight => Math.Round(_effectiveTimerFontSize * 0.76, 1);
+
     public CanvasElementId SelectedElement
     {
         get => _selectedElement;
@@ -578,7 +608,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public double EffectiveTimeFontSize
     {
         get => _effectiveTimeFontSize;
-        set => SetProperty(ref _effectiveTimeFontSize, value);
+        set
+        {
+            if (SetProperty(ref _effectiveTimeFontSize, value))
+            {
+                OnPropertyChanged(nameof(EffectiveSevenSegmentTimeHeight));
+            }
+        }
     }
 
     public double EffectivePeriodFontSize
@@ -602,7 +638,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public double EffectiveTimerFontSize
     {
         get => _effectiveTimerFontSize;
-        set => SetProperty(ref _effectiveTimerFontSize, value);
+        set
+        {
+            if (SetProperty(ref _effectiveTimerFontSize, value))
+            {
+                OnPropertyChanged(nameof(EffectiveSevenSegmentTimerHeight));
+            }
+        }
     }
 
     public double EffectiveTimerCaptionFontSize
@@ -640,8 +682,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string FullScreenActionLabel => IsFullScreen ? "Exit full screen" : "Enter full screen";
 
     public string FullScreenHintText => IsFullScreen
-        ? "F11 Full screen  ·  Esc Exit  ·  T Timer  ·  E Edit layout"
-        : "F11 Full screen  ·  S Settings  ·  T Timer  ·  E Edit layout";
+        ? "F11 Full screen  ·  Esc Exit  ·  T Timer  ·  F Font  ·  E Edit"
+        : "F11 Full screen  ·  S Settings  ·  T Timer  ·  F Font  ·  E Edit";
 
     public bool IsSettingsOpen
     {
@@ -789,6 +831,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settings.Layout.ShowBattery = true;
         _settings.Layout.DisplayBrightness = 1.0;
         _settings.Layout.TimeFontWeight = "SemiBold";
+        _settings.Layout.ClockFont = nameof(ClockFontStyle.ModernSans);
 
         OnPropertyChanged(nameof(UseCustomLayout));
         OnPropertyChanged(nameof(ShowDate));
@@ -796,9 +839,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DisplayBrightness));
         OnPropertyChanged(nameof(DisplayBrightnessText));
         NotifyFontWeightProperties();
+        NotifyClockFontProperties();
         NotifyScaleProperties();
         PersistSettings();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetClockFontStyle(ClockFontStyle style)
+    {
+        string nextName = style.ToString();
+        if (string.Equals(_settings.Layout.ClockFont, nextName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _settings.Layout.ClockFont = nextName;
+        NotifyClockFontProperties();
+        PersistSettings();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void CycleClockFont()
+    {
+        SetClockFontStyle(ClockFontCatalog.GetNext(ClockFontStyleValue));
     }
 
     private void ExecuteTimerToggleStartPause()
@@ -858,6 +921,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsTimeWeightLight));
         OnPropertyChanged(nameof(IsTimeWeightRegular));
         OnPropertyChanged(nameof(IsTimeWeightSemiBold));
+    }
+
+    private void NotifyClockFontProperties()
+    {
+        OnPropertyChanged(nameof(ClockFontStyleValue));
+        OnPropertyChanged(nameof(SelectedClockFontOption));
+        OnPropertyChanged(nameof(ClockFontFamily));
+        OnPropertyChanged(nameof(IsSevenSegmentFont));
+        OnPropertyChanged(nameof(SevenSegmentSlantDegrees));
     }
 
     private void NotifySelectionProperties()

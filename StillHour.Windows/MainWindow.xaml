@@ -95,22 +95,49 @@
                                            ResizeStarted="OnWidgetResizeStarted"
                                            ResizeMoved="OnWidgetResizeMoved"
                                            ResizeCompleted="OnWidgetResizeCompleted">
-                <TextBlock HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           FontFamily="{StaticResource DisplayFontFamily}"
-                           Foreground="{StaticResource PrimaryTextBrush}"
-                           Typography.NumeralAlignment="Tabular"
-                           Typography.NumeralStyle="Lining"
-                           AutomationProperties.Name="{Binding FullTimeAccessibleName}"
-                           AutomationProperties.LiveSetting="Off">
-                    <Run Text="{Binding TimeDigits, Mode=OneWay}"
-                         FontSize="{Binding EffectiveTimeFontSize}"
-                         FontWeight="{Binding TimeFontWeightValue}" /><Run
-                         Text="{Binding FormattedTimePeriod, Mode=OneWay}"
-                         FontSize="{Binding EffectivePeriodFontSize}"
-                         FontWeight="Medium"
-                         Foreground="{StaticResource PeriodTextBrush}" />
-                </TextBlock>
+                <Grid>
+                    <!-- Standard typeface time display -->
+                    <TextBlock HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               FontFamily="{Binding ClockFontFamily}"
+                               Foreground="{StaticResource PrimaryTextBrush}"
+                               Typography.NumeralAlignment="Tabular"
+                               Typography.NumeralStyle="Lining"
+                               Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource InverseBoolToVisibility}}"
+                               AutomationProperties.Name="{Binding FullTimeAccessibleName}"
+                               AutomationProperties.LiveSetting="Off">
+                        <Run Text="{Binding TimeDigits, Mode=OneWay}"
+                             FontSize="{Binding EffectiveTimeFontSize}"
+                             FontWeight="{Binding TimeFontWeightValue}" /><Run
+                             Text="{Binding FormattedTimePeriod, Mode=OneWay}"
+                             FontSize="{Binding EffectivePeriodFontSize}"
+                             FontWeight="Medium"
+                             Foreground="{StaticResource PeriodTextBrush}" />
+                    </TextBlock>
+
+                    <!-- Crisp vector 7-Segment LED time display -->
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="4,8,4,8"
+                                Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource BoolToVisibility}}"
+                                AutomationProperties.Name="{Binding FullTimeAccessibleName}">
+                        <controls:SevenSegmentDisplay Text="{Binding TimeDigits, Mode=OneWay}"
+                                                      DigitHeight="{Binding EffectiveSevenSegmentTimeHeight}"
+                                                      SlantDegrees="{Binding SevenSegmentSlantDegrees}"
+                                                      SegmentWeight="{Binding TimeFontWeightValue}"
+                                                      Foreground="{StaticResource PrimaryTextBrush}" />
+
+                        <TextBlock Margin="14,0,0,-3"
+                                   VerticalAlignment="Bottom"
+                                   FontFamily="Bahnschrift, Segoe UI"
+                                   FontSize="{Binding EffectivePeriodFontSize}"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource PeriodTextBrush}"
+                                   Text="{Binding TimePeriod, Mode=OneWay}"
+                                   Visibility="{Binding HasTimePeriod, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Grid>
             </controls:EditableCanvasWidget>
 
             <!-- 3. Weekday & Full Date Widget -->
@@ -162,6 +189,11 @@
                 <controls:TimerDisplay Snapshot="{Binding TimerSnapshot}"
                                        DigitFontSize="{Binding EffectiveTimerFontSize}"
                                        CaptionFontSize="{Binding EffectiveTimerCaptionFontSize}"
+                                       ClockFontFamily="{Binding ClockFontFamily}"
+                                       IsSevenSegment="{Binding IsSevenSegmentFont}"
+                                       SevenSegmentHeight="{Binding EffectiveSevenSegmentTimerHeight}"
+                                       SevenSegmentSlantDegrees="{Binding SevenSegmentSlantDegrees}"
+                                       SegmentWeight="{Binding TimeFontWeightValue}"
                                        ShowInlineActions="{Binding ShowTimerInlineActions}"
                                        ToggleStartPauseCommand="{Binding TimerToggleStartPauseCommand}"
                                        ResetCommand="{Binding TimerResetCommand}"
@@ -855,6 +887,23 @@
                             <Border Height="1"
                                     Margin="8,12,8,10"
                                     Background="{StaticResource ControlDividerBrush}" />
+
+                            <!-- Clock Font / Style Selector (including 7-Segment LED) -->
+                            <StackPanel Margin="8,0,8,10">
+                                <TextBlock Text="Clock font"
+                                           FontFamily="{StaticResource UiFontFamily}"
+                                           FontSize="14"
+                                           Foreground="{StaticResource PrimaryTextBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <ComboBox TabIndex="61"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          ItemsSource="{Binding ClockFontOptions}"
+                                          SelectedItem="{Binding SelectedClockFontOption, Mode=TwoWay}"
+                                          DisplayMemberPath="DisplayName"
+                                          AutomationProperties.Name="Select clock font"
+                                          ToolTip="Choose clock font or 7-Segment LED display (F to cycle)" />
+                            </StackPanel>
 
                             <!-- Clock Weight -->
                             <StackPanel Margin="8,0,8,10">

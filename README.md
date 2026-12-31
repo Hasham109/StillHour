@@ -6,6 +6,7 @@ A calm, flexible, pure-black **native Windows desktop clock & study companion** 
 - **Live local time & date** driven directly from the Windows system clock with drift-free scheduling and tabular numerals.
 - **Real Windows battery status** via Win32 `GetSystemPowerStatus` (`Kernel32.dll`), rendered as a crisp WPF vector battery with proportional fill, percentage, charging bolt, plugged-in AC indicator, low/critical accents, and `N/A` / `No battery` handling.
 - **Built-in Countdown Timer & Stopwatch** with one-click study presets (`5m`–`60m`), custom `Hours / Min / Sec` steppers, `+1m` quick extend, optional completion chime, and a subtle monochrome progress rail.
+- **7 curated clock fonts including 7-Segment LED:** Switch instantly between **Modern Sans**, **7-Segment Digital** (custom vector beveled LED display with subtle unlit ghost segments), **7-Segment Retro Slanted**, **Industrial DIN (Bahnschrift)**, **Monospace (Consolas)**, **Editorial Serif (Sitka)**, and **Geometric (Century Gothic)** — applied cleanly to both the clock and timer.
 - **Interactive Interface Layout Editor** to **drag and resize** Time, Date, Battery, and Timer anywhere on screen with magnetic center alignment guides, corner resize handles, visibility toggles, clock weight (`Light` / `Regular` / `Bold`), display brightness (`35%`–`100%`), keyboard nudging, and one-click reset.
 - **Native borderless full-screen mode** with multi-monitor support, per-monitor DPI v2 awareness, and optional `Keep screen awake` via `SetThreadExecutionState`.
 - **Works completely offline** with zero third-party app dependencies, zero telemetry, and local JSON UI preferences.
@@ -20,6 +21,7 @@ A calm, flexible, pure-black **native Windows desktop clock & study companion** 
 | `Esc` | Exit Edit Layout Mode → close Timer or Settings → exit full-screen mode (never closes the app unexpectedly) |
 | `S` | Open or close the Settings panel |
 | `T` | Open or close the Timer panel |
+| `F` | Cycle clock fonts live (Modern Sans, 7-Segment Digital, 7-Segment Slanted, Industrial DIN, Monospace, Editorial Serif, Geometric) |
 | `E` | Enter or exit interactive Interface Layout Edit Mode |
 | `Arrow keys` / `Shift + Arrows` | Nudge the selected widget while in Edit Layout Mode |
 | `+` / `-` / `0` | Resize the selected widget (or reset its scale to 100%) in Edit Layout Mode |
@@ -38,6 +40,7 @@ StillHour.sln
 │   ├── Controls/
 │   │   ├── BatteryIndicator.*            # Reusable vector battery + percentage + charging indicator
 │   │   ├── EditableCanvasWidget.*        # Drag-to-move & 4-corner resize canvas wrapper
+│   │   ├── SevenSegmentDisplay.cs        # Custom vector 7-segment LED renderer (with ghost segments & slant)
 │   │   └── TimerDisplay.*                # Tabular countdown/stopwatch display with hover actions
 │   ├── Converters/                       # Fill width and visibility value converters
 │   ├── Models/                           # AppSettings, LayoutSettings, BatteryStatus, ClockSnapshot, TimerSnapshot, MonitorInfo

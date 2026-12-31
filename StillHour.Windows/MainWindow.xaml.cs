@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += OnWindowPreviewKeyDown;
         PreviewMouseMove += OnWindowPreviewMouseMove;
         SizeChanged += OnWindowSizeChanged;
+        StateChanged += OnWindowStateChanged;
         Loaded += OnWindowLoaded;
     }
 
@@ -310,6 +311,11 @@ public partial class MainWindow : Window
             else if (e.Key == Key.E)
             {
                 _viewModel.ToggleEditModeCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.F)
+            {
+                _viewModel.CycleClockFontCommand.Execute(null);
                 e.Handled = true;
             }
         }
@@ -740,12 +746,40 @@ public partial class MainWindow : Window
 
     private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
         UpdateResponsiveLayout();
         PositionWidgets();
     }
 
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (WindowState != WindowState.Minimized)
+            {
+                UpdateResponsiveLayout();
+                PositionWidgets();
+            }
+        });
+    }
+
     private void OnWidgetCanvasSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        UpdateResponsiveLayout();
         PositionWidgets();
     }
 
@@ -918,28 +952,36 @@ public partial class MainWindow : Window
 
     private void UpdateResponsiveLayout()
     {
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
         double width = GetCanvasWidth();
         double height = GetCanvasHeight();
+        if (width <= 1 || height <= 1)
+        {
+            return;
+        }
 
-        _currentMetrics = ResponsiveLayoutCalculator.Calculate(
+        EffectiveElementSizes effective = ResponsiveLayoutCalculator.CalculateEffectiveSizes(
             width,
             height,
             _viewModel.Use24HourFormat,
-            _viewModel.ShowSeconds);
+            _viewModel.ShowSeconds,
+            _viewModel.Layout);
 
-        InterfaceLayoutSettings layout = _viewModel.Layout;
+        _currentMetrics = effective.BaseMetrics;
 
-        _viewModel.EffectiveTimeFontSize = Math.Clamp(_currentMetrics.TimeFontSize * layout.Time.Scale, 24.0, 360.0);
-        _viewModel.EffectivePeriodFontSize = Math.Clamp(_currentMetrics.PeriodFontSize * layout.Time.Scale, 12.0, 130.0);
-        _viewModel.EffectiveDateFontSize = Math.Clamp(_currentMetrics.DateFontSize * layout.Date.Scale, 12.0, 96.0);
-        _viewModel.EffectiveBatteryScale = Math.Clamp(_currentMetrics.BatteryScale * layout.Battery.Scale, 0.55, 2.50);
-
-        double baseTimerFont = Math.Clamp(_currentMetrics.TimeFontSize * 0.34, 28.0, 74.0);
-        _viewModel.EffectiveTimerFontSize = Math.Clamp(baseTimerFont * layout.Timer.Scale, 20.0, 180.0);
-        _viewModel.EffectiveTimerCaptionFontSize = Math.Clamp(_viewModel.EffectiveTimerFontSize * 0.28, 11.5, 28.0);
+        _viewModel.EffectiveTimeFontSize = effective.TimeFontSize;
+        _viewModel.EffectivePeriodFontSize = effective.PeriodFontSize;
+        _viewModel.EffectiveDateFontSize = effective.DateFontSize;
+        _viewModel.EffectiveBatteryScale = effective.BatteryScale;
+        _viewModel.EffectiveTimerFontSize = effective.TimerFontSize;
+        _viewModel.EffectiveTimerCaptionFontSize = effective.TimerCaptionFontSize;
 
         SafeInset = _currentMetrics.SafeInset;
-        _viewModel.DateMaxWidth = Math.Max(220.0, width - (_currentMetrics.SafeInset.Left * 2.0) - 24.0);
+        _viewModel.DateMaxWidth = effective.DateMaxWidth;
 
         double edge = _currentMetrics.SafeInset.Left;
         double bottomOffset = height <= 760.0 ? edge : edge + _currentMetrics.ChromeRowMinHeight + 8.0;
@@ -951,6 +993,11 @@ public partial class MainWindow : Window
 
     private void PositionWidgets()
     {
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
         double cw = GetCanvasWidth();
         double ch = GetCanvasHeight();
         if (cw <= 1 || ch <= 1)
@@ -1051,7 +1098,7 @@ public partial class MainWindow : Window
 
     private static double GetMeasuredWidth(FrameworkElement el)
     {
-        if (el.ActualWidth > 0)
+        if (el.IsArrangeValid && el.ActualWidth > 0)
         {
             return el.ActualWidth;
         }
@@ -1062,7 +1109,7 @@ public partial class MainWindow : Window
 
     private static double GetMeasuredHeight(FrameworkElement el)
     {
-        if (el.ActualHeight > 0)
+        if (el.IsArrangeValid && el.ActualHeight > 0)
         {
             return el.ActualHeight;
         }

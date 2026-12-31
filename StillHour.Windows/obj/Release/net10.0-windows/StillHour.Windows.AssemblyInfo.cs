@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyDescriptionAttribute(("Calm, pure-black native Windows full-screen desk clock, study timer, and customiz" +
     "able layout canvas."))]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e4a13e508e8284ce81f57c993ca90c65f4d81985")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b791248f888a8dccae2eca91a26295e66ee4a90d")]
 [assembly: System.Reflection.AssemblyProductAttribute("StillHour")]
 [assembly: System.Reflection.AssemblyTitleAttribute("StillHour")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

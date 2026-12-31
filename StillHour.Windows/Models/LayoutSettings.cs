@@ -59,6 +59,7 @@ public sealed class InterfaceLayoutSettings
     public bool ShowTimer { get; set; } = false;
     public double DisplayBrightness { get; set; } = 1.0;
     public string TimeFontWeight { get; set; } = "SemiBold";
+    public string ClockFont { get; set; } = nameof(ClockFontStyle.ModernSans);
 
     public ElementLayout Time { get; set; } = CreateDefaultTime();
     public ElementLayout Date { get; set; } = CreateDefaultDate();
@@ -109,6 +110,8 @@ public sealed class InterfaceLayoutSettings
             };
         }
 
+        ClockFont = ClockFontCatalog.ParseOrDefault(ClockFont).ToString();
+
         Time ??= CreateDefaultTime();
         Date ??= CreateDefaultDate();
         Battery ??= CreateDefaultBattery();
@@ -129,6 +132,7 @@ public sealed class InterfaceLayoutSettings
         ShowTimer = ShowTimer,
         DisplayBrightness = DisplayBrightness,
         TimeFontWeight = TimeFontWeight,
+        ClockFont = ClockFont,
         Time = Time.Clone(),
         Date = Date.Clone(),
         Battery = Battery.Clone(),

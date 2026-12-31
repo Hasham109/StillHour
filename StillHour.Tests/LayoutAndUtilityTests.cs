@@ -62,4 +62,30 @@ public sealed class LayoutAndUtilityTests
         Assert.Equal(primary, DisplayMonitorService.ResolveMonitor(monitors, @"\\.\DISPLAY9"));
         Assert.Equal(primary, DisplayMonitorService.ResolveMonitor(monitors, null));
     }
+
+    [Fact]
+    public void CalculateEffectiveSizes_ScalesUpOnMaximizeAndPreventsOverflowOnSmallWindow()
+    {
+        var layout = new InterfaceLayoutSettings
+        {
+            Time = new ElementLayout { CenterX = 0.5, CenterY = 0.45, Scale = 2.0 },
+            Date = new ElementLayout { CenterX = 0.5, CenterY = 0.62, Scale = 1.8 },
+            Battery = new ElementLayout { CenterX = 0.92, CenterY = 0.06, Scale = 1.5 },
+            Timer = new ElementLayout { CenterX = 0.5, CenterY = 0.78, Scale = 1.6 }
+        };
+
+        EffectiveElementSizes small = ResponsiveLayoutCalculator.CalculateEffectiveSizes(460, 320, false, true, layout);
+        EffectiveElementSizes normal = ResponsiveLayoutCalculator.CalculateEffectiveSizes(1000, 620, false, true, layout);
+        EffectiveElementSizes maximized = ResponsiveLayoutCalculator.CalculateEffectiveSizes(1920, 1040, false, true, layout);
+
+        // Elements grow smoothly as window scales from small -> normal -> maximized
+        Assert.True(small.TimeFontSize < normal.TimeFontSize);
+        Assert.True(normal.TimeFontSize < maximized.TimeFontSize);
+        Assert.True(small.BatteryScale < normal.BatteryScale);
+        Assert.True(normal.BatteryScale <= maximized.BatteryScale);
+        Assert.True(small.TimerFontSize < maximized.TimerFontSize);
+
+        // Even with 2.0x user scale on a tiny 460x320 window, time stays bounded within viewport width
+        Assert.True(small.TimeFontSize * 5.7 <= 460.0);
+    }
 }
