@@ -22,6 +22,7 @@ A calm, flexible, pure-black **native Windows desktop clock & study companion** 
 | `S` | Open or close the Settings panel |
 | `T` | Open or close the Timer panel |
 | `F` | Cycle clock fonts live (Modern Sans, 7-Segment Digital, 7-Segment Slanted, Industrial DIN, Monospace, Editorial Serif, Geometric) |
+| `M` | Cycle digit animation styles live (Mechanical Split-Flap, Smooth Roller, Calm Crossfade, Still) |
 | `E` | Enter or exit interactive Interface Layout Edit Mode |
 | `Arrow keys` / `Shift + Arrows` | Nudge the selected widget while in Edit Layout Mode |
 | `+` / `-` / `0` | Resize the selected widget (or reset its scale to 100%) in Edit Layout Mode |

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("StillHour.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0112462c39e8dab17c8bad2d72dfdb9fd22a1504")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+979034b61fa222a6c1ad9962e3b4008297436010")]
 [assembly: System.Reflection.AssemblyProductAttribute("StillHour.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("StillHour.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

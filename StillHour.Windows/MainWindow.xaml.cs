@@ -330,6 +330,12 @@ public partial class MainWindow : Window
                 ShowFeedbackToast($"Font: {_viewModel.SelectedClockFontOption.DisplayName}");
                 e.Handled = true;
             }
+            else if (e.Key == Key.M)
+            {
+                _viewModel.CycleClockMotionCommand.Execute(null);
+                ShowFeedbackToast($"Animation: {_viewModel.SelectedClockMotionOption.DisplayName}");
+                e.Handled = true;
+            }
         }
     }
 

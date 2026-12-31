@@ -32,6 +32,25 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Snapshot.IsCompleted, ElementName=Root}" Value="True">
                                 <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard x:Name="TimerCompletePulse">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                             From="1.0"
+                                                             To="0.48"
+                                                             Duration="0:0:1.2"
+                                                             AutoReverse="True"
+                                                             RepeatBehavior="Forever">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="TimerCompletePulse" />
+                                </DataTrigger.ExitActions>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

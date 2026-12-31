@@ -159,11 +159,39 @@
             </TextBlock>
 
             <!-- Distinct charging lightning bolt (only when Windows BatteryFlag charging bit 8 is set) -->
-            <Viewbox Width="11"
+            <Viewbox x:Name="ChargingBolt"
+                     Width="11"
                      Height="16"
                      Margin="7,0,0,0"
                      VerticalAlignment="Center"
                      Visibility="{Binding Status.IsCharging, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+                <Viewbox.Style>
+                    <Style TargetType="Viewbox">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status.IsCharging, ElementName=Root}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard x:Name="ChargingPulseStoryboard">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                             From="1.0"
+                                                             To="0.52"
+                                                             Duration="0:0:1.6"
+                                                             AutoReverse="True"
+                                                             RepeatBehavior="Forever">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="ChargingPulseStoryboard" />
+                                </DataTrigger.ExitActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Viewbox.Style>
                 <Canvas Width="12" Height="18">
                     <Path Data="M 7.2,0.5 L 1.0,10.2 H 5.6 L 4.3,17.5 L 11.0,7.8 H 6.4 Z"
                           Fill="{StaticResource PrimaryTextBrush}" />

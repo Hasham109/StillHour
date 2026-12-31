@@ -104,6 +104,39 @@ public sealed class ClockFontAndSevenSegmentTests : IDisposable
         Assert.False(vm.IsSevenSegmentFont);
     }
 
+    [Fact]
+    public void ClockMotionCatalog_CyclesAndPersistsMotionStyle()
+    {
+        string path = Path.Combine(_tempDir, "motion_settings.json");
+        var settingsService = new SettingsService(path);
+        var clockService = new ClockService(dispatcher: null, localNow: () => new DateTime(2026, 12, 31, 14, 30, 0));
+        var batteryService = new BatteryStatusService();
+        var monitorService = new DisplayMonitorService();
+        var keepAwakeService = new KeepAwakeService();
+        var timerService = new TimerService();
+
+        using var vm = new MainViewModel(settingsService, clockService, batteryService, monitorService, keepAwakeService, timerService);
+
+        Assert.Equal(ClockMotionStyle.SplitFlap, vm.ClockMotionStyleValue);
+        Assert.True(vm.IsClockColonAnimated);
+
+        vm.CycleClockMotionCommand.Execute(null);
+        Assert.Equal(ClockMotionStyle.RollerSlide, vm.ClockMotionStyleValue);
+
+        vm.CycleClockMotionCommand.Execute(null);
+        Assert.Equal(ClockMotionStyle.CalmFade, vm.ClockMotionStyleValue);
+
+        vm.CycleClockMotionCommand.Execute(null);
+        Assert.Equal(ClockMotionStyle.None, vm.ClockMotionStyleValue);
+        Assert.False(vm.IsClockColonAnimated);
+
+        AppSettings reloaded = settingsService.Load();
+        Assert.Equal(nameof(ClockMotionStyle.None), reloaded.Layout.ClockMotion);
+
+        vm.ResetLayoutToDefaults();
+        Assert.Equal(ClockMotionStyle.SplitFlap, vm.ClockMotionStyleValue);
+    }
+
     public void Dispose()
     {
         try

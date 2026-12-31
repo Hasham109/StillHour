@@ -96,24 +96,29 @@
                                            ResizeMoved="OnWidgetResizeMoved"
                                            ResizeCompleted="OnWidgetResizeCompleted">
                 <Grid>
-                    <!-- Standard typeface time display -->
-                    <TextBlock HorizontalAlignment="Center"
-                               TextAlignment="Center"
-                               FontFamily="{Binding ClockFontFamily}"
-                               Foreground="{StaticResource PrimaryTextBrush}"
-                               Typography.NumeralAlignment="Tabular"
-                               Typography.NumeralStyle="Lining"
-                               Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource InverseBoolToVisibility}}"
-                               AutomationProperties.Name="{Binding FullTimeAccessibleName}"
-                               AutomationProperties.LiveSetting="Off">
-                        <Run Text="{Binding TimeDigits, Mode=OneWay}"
-                             FontSize="{Binding EffectiveTimeFontSize}"
-                             FontWeight="{Binding TimeFontWeightValue}" /><Run
-                             Text="{Binding FormattedTimePeriod, Mode=OneWay}"
-                             FontSize="{Binding EffectivePeriodFontSize}"
-                             FontWeight="Medium"
-                             Foreground="{StaticResource PeriodTextBrush}" />
-                    </TextBlock>
+                    <!-- Standard typeface animated time display (Split-Flap / Roller / Calm / Still) -->
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource InverseBoolToVisibility}}"
+                                AutomationProperties.Name="{Binding FullTimeAccessibleName}"
+                                AutomationProperties.LiveSetting="Off">
+                        <controls:AnimatedClockDigits Text="{Binding TimeDigits, Mode=OneWay}"
+                                                      ClockFontFamily="{Binding ClockFontFamily}"
+                                                      FontSize="{Binding EffectiveTimeFontSize}"
+                                                      FontWeight="{Binding TimeFontWeightValue}"
+                                                      Foreground="{StaticResource PrimaryTextBrush}"
+                                                      MotionStyle="{Binding ClockMotionStyleValue}" />
+
+                        <TextBlock Margin="12,0,0,8"
+                                   VerticalAlignment="Bottom"
+                                   FontFamily="{Binding ClockFontFamily}"
+                                   FontSize="{Binding EffectivePeriodFontSize}"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource PeriodTextBrush}"
+                                   Text="{Binding TimePeriod, Mode=OneWay}"
+                                   Visibility="{Binding HasTimePeriod, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
 
                     <!-- Crisp vector 7-Segment LED time display -->
                     <StackPanel Orientation="Horizontal"
@@ -126,6 +131,7 @@
                                                       DigitHeight="{Binding EffectiveSevenSegmentTimeHeight}"
                                                       SlantDegrees="{Binding SevenSegmentSlantDegrees}"
                                                       SegmentWeight="{Binding TimeFontWeightValue}"
+                                                      AnimateColon="{Binding IsClockColonAnimated}"
                                                       Foreground="{StaticResource PrimaryTextBrush}" />
 
                         <TextBlock Margin="14,0,0,-3"
@@ -884,6 +890,22 @@
                                                   DisplayMemberPath="DisplayName"
                                                   AutomationProperties.Name="Select clock font"
                                                   ToolTip="Choose clock font or 7-Segment LED display (F to cycle)" />
+                                    </StackPanel>
+
+                                    <StackPanel Margin="8,0,8,8">
+                                        <TextBlock Text="Digit animation"
+                                                   FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="13.5"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   Margin="0,0,0,6" />
+
+                                        <ComboBox TabIndex="31"
+                                                  Style="{StaticResource DarkComboBoxStyle}"
+                                                  ItemsSource="{Binding ClockMotionOptions}"
+                                                  SelectedItem="{Binding SelectedClockMotionOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  AutomationProperties.Name="Select clock digit animation"
+                                                  ToolTip="Choose digit animation style (M to cycle)" />
                                     </StackPanel>
 
                                     <StackPanel Margin="8,2,8,8">

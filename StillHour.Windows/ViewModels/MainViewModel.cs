@@ -148,6 +148,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         DecreaseSelectedScaleCommand = new RelayCommand(() => AdjustSelectedElementScale(-0.10));
         ResetSelectedScaleCommand = new RelayCommand(() => SetElementScale(SelectedElement, 1.0, persist: true));
         CycleClockFontCommand = new RelayCommand(CycleClockFont);
+        CycleClockMotionCommand = new RelayCommand(CycleClockMotion);
 
         _clockService.Configure(_settings.Use24HourFormat, _settings.ShowSeconds);
         _clock = _clockService.CurrentSnapshot;
@@ -197,9 +198,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand DecreaseSelectedScaleCommand { get; }
     public ICommand ResetSelectedScaleCommand { get; }
     public ICommand CycleClockFontCommand { get; }
+    public ICommand CycleClockMotionCommand { get; }
 
     public ObservableCollection<MonitorInfo> Monitors { get; }
     public IReadOnlyList<ClockFontOption> ClockFontOptions => ClockFontCatalog.All;
+    public IReadOnlyList<ClockMotionOption> ClockMotionOptions => ClockMotionCatalog.All;
 
     // Clock display
     public string TimeDigits => _clock.TimeDigits;
@@ -580,6 +583,24 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public double EffectiveSevenSegmentTimerHeight => Math.Round(_effectiveTimerFontSize * 0.76, 1);
 
+    public ClockMotionStyle ClockMotionStyleValue => ClockMotionCatalog.ParseOrDefault(_settings.Layout.ClockMotion);
+
+    public ClockMotionOption SelectedClockMotionOption
+    {
+        get => ClockMotionCatalog.GetOption(ClockMotionStyleValue);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            SetClockMotionStyle(value.Style);
+        }
+    }
+
+    public bool IsClockColonAnimated => ClockMotionStyleValue != ClockMotionStyle.None;
+
     public CanvasElementId SelectedElement
     {
         get => _selectedElement;
@@ -840,6 +861,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settings.Layout.DisplayBrightness = 1.0;
         _settings.Layout.TimeFontWeight = "SemiBold";
         _settings.Layout.ClockFont = nameof(ClockFontStyle.ModernSans);
+        _settings.Layout.ClockMotion = nameof(ClockMotionStyle.SplitFlap);
 
         OnPropertyChanged(nameof(UseCustomLayout));
         OnPropertyChanged(nameof(HasAnyLayoutCustomization));
@@ -849,9 +871,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DisplayBrightnessText));
         NotifyFontWeightProperties();
         NotifyClockFontProperties();
+        NotifyClockMotionProperties();
         NotifyScaleProperties();
         PersistSettings();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetClockMotionStyle(ClockMotionStyle style)
+    {
+        string nextName = style.ToString();
+        if (string.Equals(_settings.Layout.ClockMotion, nextName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _settings.Layout.ClockMotion = nextName;
+        NotifyClockMotionProperties();
+        PersistSettings();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void CycleClockMotion()
+    {
+        SetClockMotionStyle(ClockMotionCatalog.GetNext(ClockMotionStyleValue));
     }
 
     public void SetClockFontStyle(ClockFontStyle style)
@@ -939,6 +981,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ClockFontFamily));
         OnPropertyChanged(nameof(IsSevenSegmentFont));
         OnPropertyChanged(nameof(SevenSegmentSlantDegrees));
+    }
+
+    private void NotifyClockMotionProperties()
+    {
+        OnPropertyChanged(nameof(ClockMotionStyleValue));
+        OnPropertyChanged(nameof(SelectedClockMotionOption));
+        OnPropertyChanged(nameof(IsClockColonAnimated));
     }
 
     private void NotifySelectionProperties()

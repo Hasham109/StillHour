@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace StillHour.Windows.Controls;
 
@@ -67,6 +68,31 @@ public sealed class SevenSegmentDisplay : FrameworkElement
                 FontWeights.SemiBold,
                 FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty AnimateColonProperty =
+        DependencyProperty.Register(
+            nameof(AnimateColon),
+            typeof(bool),
+            typeof(SevenSegmentDisplay),
+            new FrameworkPropertyMetadata(
+                true,
+                FrameworkPropertyMetadataOptions.AffectsRender,
+                OnAnimateColonChanged));
+
+    private static readonly DependencyProperty ColonOpacityProperty =
+        DependencyProperty.Register(
+            nameof(ColonOpacity),
+            typeof(double),
+            typeof(SevenSegmentDisplay),
+            new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private Storyboard? _colonPulseStoryboard;
+
+    public SevenSegmentDisplay()
+    {
+        Loaded += (_, _) => UpdateColonPulse();
+        Unloaded += (_, _) => StopColonPulse();
+    }
+
     public string Text
     {
         get => (string)GetValue(TextProperty);
@@ -101,6 +127,18 @@ public sealed class SevenSegmentDisplay : FrameworkElement
     {
         get => (FontWeight)GetValue(SegmentWeightProperty);
         set => SetValue(SegmentWeightProperty, value);
+    }
+
+    public bool AnimateColon
+    {
+        get => (bool)GetValue(AnimateColonProperty);
+        set => SetValue(AnimateColonProperty, value);
+    }
+
+    private double ColonOpacity
+    {
+        get => (double)GetValue(ColonOpacityProperty);
+        set => SetValue(ColonOpacityProperty, value);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -151,7 +189,7 @@ public sealed class SevenSegmentDisplay : FrameworkElement
 
             if (c == ':')
             {
-                DrawColon(dc, x, colonW, h, t, lit);
+                DrawColon(dc, x, colonW, h, t, lit, ColonOpacity);
                 x += colonW;
             }
             else if (c == ' ')
@@ -192,7 +230,7 @@ public sealed class SevenSegmentDisplay : FrameworkElement
         return 0.122;
     }
 
-    private static void DrawColon(DrawingContext dc, double x, double cellW, double h, double t, Brush lit)
+    private static void DrawColon(DrawingContext dc, double x, double cellW, double h, double t, Brush lit, double opacity)
     {
         double dotSize = Math.Clamp(t * 1.02, 2.5, cellW * 0.72);
         double cx = x + (cellW / 2.0);
@@ -200,8 +238,63 @@ public sealed class SevenSegmentDisplay : FrameworkElement
         double botCy = h * 0.69;
         double r = dotSize / 2.0;
 
+        bool pushed = opacity < 0.999;
+        if (pushed)
+        {
+            dc.PushOpacity(Math.Clamp(opacity, 0.25, 1.0));
+        }
+
         dc.DrawGeometry(lit, null, CreateBeveledDot(cx, topCy, r));
         dc.DrawGeometry(lit, null, CreateBeveledDot(cx, botCy, r));
+
+        if (pushed)
+        {
+            dc.Pop();
+        }
+    }
+
+    private static void OnAnimateColonChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is SevenSegmentDisplay display)
+        {
+            display.UpdateColonPulse();
+        }
+    }
+
+    private void UpdateColonPulse()
+    {
+        if (!AnimateColon || !IsLoaded || !SystemParameters.ClientAreaAnimation)
+        {
+            StopColonPulse();
+            return;
+        }
+
+        if (_colonPulseStoryboard is not null)
+        {
+            return;
+        }
+
+        var pulse = new DoubleAnimation(1.0, 0.34, TimeSpan.FromMilliseconds(1000))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+
+        var sb = new Storyboard();
+        Storyboard.SetTarget(pulse, this);
+        Storyboard.SetTargetProperty(pulse, new PropertyPath(ColonOpacityProperty));
+        sb.Children.Add(pulse);
+        _colonPulseStoryboard = sb;
+        sb.Begin();
+    }
+
+    private void StopColonPulse()
+    {
+        _colonPulseStoryboard?.Stop();
+        _colonPulseStoryboard = null;
+        BeginAnimation(ColonOpacityProperty, null);
+        ColonOpacity = 1.0;
     }
 
     private static void DrawDigitCell(
