@@ -415,6 +415,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool UseCustomLayout => _settings.Layout.UseCustomLayout;
 
+    public bool HasAnyLayoutCustomization =>
+        _settings.Layout.UseCustomLayout
+        || Math.Abs(_settings.Layout.Time.Scale - 1.0) > 0.01
+        || Math.Abs(_settings.Layout.Date.Scale - 1.0) > 0.01
+        || Math.Abs(_settings.Layout.Battery.Scale - 1.0) > 0.01
+        || Math.Abs(_settings.Layout.Timer.Scale - 1.0) > 0.01;
+
     public bool SnapToGuides
     {
         get => _settings.Layout.SnapToGuides;
@@ -771,6 +778,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settings.Layout.Timer.CenterY = Math.Clamp(timerCenter.cy, 0.0, 1.0);
         _settings.Layout.UseCustomLayout = true;
         OnPropertyChanged(nameof(UseCustomLayout));
+        OnPropertyChanged(nameof(HasAnyLayoutCustomization));
     }
 
     public void SetElementCenter(CanvasElementId id, double normalizedX, double normalizedY, bool persist)
@@ -780,6 +788,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         element.CenterY = Math.Clamp(normalizedY, 0.0, 1.0);
         _settings.Layout.UseCustomLayout = true;
         OnPropertyChanged(nameof(UseCustomLayout));
+        OnPropertyChanged(nameof(HasAnyLayoutCustomization));
 
         if (persist)
         {
@@ -791,7 +800,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         ElementLayout element = _settings.Layout.GetElement(id);
         double clamped = Math.Round(Math.Clamp(scale, ElementLayout.MinScale, ElementLayout.MaxScale), 3);
-        if (Math.Abs(element.Scale - clamped) < 0.001 && _settings.Layout.UseCustomLayout)
+        if (Math.Abs(element.Scale - clamped) < 0.001)
         {
             if (persist)
             {
@@ -802,8 +811,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         element.Scale = clamped;
-        _settings.Layout.UseCustomLayout = true;
-        OnPropertyChanged(nameof(UseCustomLayout));
+        OnPropertyChanged(nameof(HasAnyLayoutCustomization));
         NotifyScaleProperties();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
 
@@ -834,6 +842,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settings.Layout.ClockFont = nameof(ClockFontStyle.ModernSans);
 
         OnPropertyChanged(nameof(UseCustomLayout));
+        OnPropertyChanged(nameof(HasAnyLayoutCustomization));
         OnPropertyChanged(nameof(ShowDate));
         OnPropertyChanged(nameof(ShowBattery));
         OnPropertyChanged(nameof(DisplayBrightness));

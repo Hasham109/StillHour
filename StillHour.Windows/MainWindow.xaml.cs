@@ -20,7 +20,9 @@ namespace StillHour.Windows;
 public partial class MainWindow : Window
 {
     private static readonly TimeSpan TransientChromeTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan PanelTransitionDuration = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan ToastDisplayDuration = TimeSpan.FromSeconds(2.2);
+    private static readonly TimeSpan OverlayEnterDuration = TimeSpan.FromMilliseconds(160);
+    private static readonly TimeSpan OverlayExitDuration = TimeSpan.FromMilliseconds(105);
     private const double PointerWakeThresholdDip = 4.0;
     private const double WidgetInnerPaddingDip = 10.0;
 
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
 
     private readonly MainViewModel _viewModel;
     private readonly DispatcherTimer _chromeHideTimer;
+    private readonly DispatcherTimer _toastHideTimer;
 
     private HwndSource? _hwndSource;
     private Point? _lastPointerPosition;
@@ -66,6 +69,12 @@ public partial class MainWindow : Window
             Interval = TransientChromeTimeout
         };
         _chromeHideTimer.Tick += OnChromeHideTimerTick;
+
+        _toastHideTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = ToastDisplayDuration
+        };
+        _toastHideTimer.Tick += OnToastHideTimerTick;
 
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.FullScreenToggleRequested += OnFullScreenToggleRequested;
@@ -154,6 +163,8 @@ public partial class MainWindow : Window
     {
         _chromeHideTimer.Stop();
         _chromeHideTimer.Tick -= OnChromeHideTimerTick;
+        _toastHideTimer.Stop();
+        _toastHideTimer.Tick -= OnToastHideTimerTick;
 
         SystemEvents.PowerModeChanged -= OnSystemPowerModeChanged;
         SystemEvents.TimeChanged -= OnSystemTimeChanged;
@@ -316,6 +327,7 @@ public partial class MainWindow : Window
             else if (e.Key == Key.F)
             {
                 _viewModel.CycleClockFontCommand.Execute(null);
+                ShowFeedbackToast($"Font: {_viewModel.SelectedClockFontOption.DisplayName}");
                 e.Handled = true;
             }
         }
@@ -354,21 +366,18 @@ public partial class MainWindow : Window
 
             case Key.OemPlus:
             case Key.Add:
-                SnapshotCurrentCentersIfNeeded();
                 _viewModel.AdjustSelectedElementScale(0.10);
                 e.Handled = true;
                 return true;
 
             case Key.OemMinus:
             case Key.Subtract:
-                SnapshotCurrentCentersIfNeeded();
                 _viewModel.AdjustSelectedElementScale(-0.10);
                 e.Handled = true;
                 return true;
 
             case Key.D0:
             case Key.NumPad0:
-                SnapshotCurrentCentersIfNeeded();
                 _viewModel.SetElementScale(_viewModel.SelectedElement, 1.0, persist: true);
                 e.Handled = true;
                 return true;
@@ -551,7 +560,6 @@ public partial class MainWindow : Window
 
     private void OnWidgetResizeStarted(object? sender, CanvasElementId elementId)
     {
-        SnapshotCurrentCentersIfNeeded();
         EditableCanvasWidget widget = GetWidget(elementId);
         _resizeStartScale = _viewModel.Layout.GetElement(elementId).Scale;
         _resizeReferenceSizeDip = Math.Max(110.0, Math.Max(widget.ActualWidth, widget.ActualHeight));
@@ -661,12 +669,12 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
-            UpdateOverlayVisibility(SettingsOverlayRoot, _viewModel.IsSettingsOpen, FocusSettingsInitialControl);
+            UpdateOverlayVisibility(SettingsOverlayRoot, SettingsPanelTransform, SettingsButton, _viewModel.IsSettingsOpen, FocusSettingsInitialControl);
             UpdateTimerInlineActionsState();
         }
         else if (e.PropertyName == nameof(MainViewModel.IsTimerPanelOpen))
         {
-            UpdateOverlayVisibility(TimerOverlayRoot, _viewModel.IsTimerPanelOpen, FocusTimerInitialControl);
+            UpdateOverlayVisibility(TimerOverlayRoot, TimerPanelTransform, TimerButton, _viewModel.IsTimerPanelOpen, FocusTimerInitialControl);
             UpdateTimerInlineActionsState();
         }
         else if (e.PropertyName == nameof(MainViewModel.IsEditMode))
@@ -736,6 +744,7 @@ public partial class MainWindow : Window
     private void OnLayoutChanged(object? sender, EventArgs e)
     {
         UpdateResponsiveLayout();
+        PositionWidgets();
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PositionWidgets);
     }
 
@@ -746,7 +755,7 @@ public partial class MainWindow : Window
 
     private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (WindowState == WindowState.Minimized)
+        if (WindowState == WindowState.Minimized || e.NewSize.Width < 120 || e.NewSize.Height < 120)
         {
             return;
         }
@@ -774,7 +783,7 @@ public partial class MainWindow : Window
 
     private void OnWidgetCanvasSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (WindowState == WindowState.Minimized)
+        if (WindowState == WindowState.Minimized || e.NewSize.Width < 120 || e.NewSize.Height < 120)
         {
             return;
         }
@@ -1125,7 +1134,12 @@ public partial class MainWindow : Window
     // =========================================================================
     // Overlays, Transient Chrome, and Accessibility Focus Management
     // =========================================================================
-    private void UpdateOverlayVisibility(UIElement overlay, bool open, Action focusFirstControl)
+    private void UpdateOverlayVisibility(
+        UIElement overlay,
+        TranslateTransform panelTransform,
+        UIElement returnFocusTarget,
+        bool open,
+        Action focusFirstControl)
     {
         if (open)
         {
@@ -1133,13 +1147,14 @@ public partial class MainWindow : Window
             _chromeHideTimer.Stop();
 
             overlay.Visibility = Visibility.Visible;
-            AnimateOpacity(overlay, 1.0);
+            AnimateOverlay(overlay, panelTransform, entering: true);
 
             Dispatcher.BeginInvoke(DispatcherPriority.Input, focusFirstControl);
         }
         else
         {
-            AnimateOpacity(overlay, 0.0, onCompleted: () =>
+            bool hadFocus = overlay.IsKeyboardFocusWithin;
+            AnimateOverlay(overlay, panelTransform, entering: false, onCompleted: () =>
             {
                 bool stillOpen = (overlay == SettingsOverlayRoot && _viewModel.IsSettingsOpen)
                                  || (overlay == TimerOverlayRoot && _viewModel.IsTimerPanelOpen);
@@ -1149,13 +1164,73 @@ public partial class MainWindow : Window
                 }
             });
 
-            if (overlay.IsKeyboardFocusWithin)
+            if (hadFocus)
             {
-                Focus();
+                // Return focus to the opener button so keyboard users never lose orientation (WCAG/ui-ux-pro-max dialog-focus).
+                returnFocusTarget.Focus();
             }
 
             ScheduleChromeAutoHide();
         }
+    }
+
+    private void ShowFeedbackToast(string message)
+    {
+        _toastHideTimer.Stop();
+        FeedbackToastText.Text = message;
+        FeedbackToast.Visibility = Visibility.Visible;
+
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            FeedbackToast.BeginAnimation(OpacityProperty, null);
+            FeedbackToastTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            FeedbackToast.Opacity = 1.0;
+            FeedbackToastTransform.Y = 0.0;
+        }
+        else
+        {
+            FeedbackToastTransform.Y = -8.0;
+            FeedbackToastTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+            {
+                To = 0.0,
+                Duration = new Duration(OverlayEnterDuration),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+            FeedbackToast.BeginAnimation(OpacityProperty, new DoubleAnimation
+            {
+                To = 1.0,
+                Duration = new Duration(OverlayEnterDuration),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
+
+        _toastHideTimer.Start();
+    }
+
+    private void OnToastHideTimerTick(object? sender, EventArgs e)
+    {
+        _toastHideTimer.Stop();
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            FeedbackToast.Opacity = 0.0;
+            FeedbackToast.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation
+        {
+            To = 0.0,
+            Duration = new Duration(OverlayExitDuration),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+        };
+        fade.Completed += (_, _) =>
+        {
+            if (!_toastHideTimer.IsEnabled)
+            {
+                FeedbackToast.Visibility = Visibility.Collapsed;
+            }
+        };
+        FeedbackToast.BeginAnimation(OpacityProperty, fade);
     }
 
     private void FocusSettingsInitialControl()
@@ -1235,6 +1310,52 @@ public partial class MainWindow : Window
             && !_viewModel.IsTimerPanelOpen;
     }
 
+    private static void AnimateOverlay(UIElement overlay, TranslateTransform transform, bool entering, Action? onCompleted = null)
+    {
+        double targetOpacity = entering ? 1.0 : 0.0;
+        double targetY = entering ? 0.0 : 6.0;
+
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            overlay.BeginAnimation(OpacityProperty, null);
+            transform.BeginAnimation(TranslateTransform.YProperty, null);
+            overlay.Opacity = targetOpacity;
+            transform.Y = 0.0;
+            onCompleted?.Invoke();
+            return;
+        }
+
+        TimeSpan duration = entering ? OverlayEnterDuration : OverlayExitDuration;
+        IEasingFunction ease = entering
+            ? new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            : new QuadraticEase { EasingMode = EasingMode.EaseIn };
+
+        if (entering)
+        {
+            transform.Y = 10.0;
+        }
+
+        transform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+        {
+            To = targetY,
+            Duration = new Duration(duration),
+            EasingFunction = ease
+        });
+
+        var opacityAnim = new DoubleAnimation
+        {
+            To = targetOpacity,
+            Duration = new Duration(duration),
+            EasingFunction = ease
+        };
+        if (onCompleted is not null)
+        {
+            opacityAnim.Completed += (_, _) => onCompleted();
+        }
+
+        overlay.BeginAnimation(OpacityProperty, opacityAnim);
+    }
+
     private static void AnimateOpacity(UIElement element, double targetOpacity, Action? onCompleted = null)
     {
         if (!SystemParameters.ClientAreaAnimation)
@@ -1245,11 +1366,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        TimeSpan duration = targetOpacity > 0.5 ? OverlayEnterDuration : OverlayExitDuration;
         var animation = new DoubleAnimation
         {
             To = targetOpacity,
-            Duration = new Duration(PanelTransitionDuration),
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            Duration = new Duration(duration),
+            EasingFunction = new QuadraticEase { EasingMode = targetOpacity > 0.5 ? EasingMode.EaseOut : EasingMode.EaseIn }
         };
 
         if (onCompleted is not null)

@@ -148,14 +148,19 @@ public sealed class CanvasLayoutEditorTests : IDisposable
 
         using var vm = new MainViewModel(settingsService, clockService, batteryService, monitorService, keepAwakeService, timerService);
 
-        vm.SetElementCenter(CanvasElementId.Time, 0.35, 0.30, persist: false);
         vm.SetElementScale(CanvasElementId.Time, 1.35, persist: true);
         vm.ApplyTimerPresetCommand.Execute(15);
 
-        Assert.True(vm.UseCustomLayout);
+        // Resizing alone preserves centered/anchored positioning while flagging HasAnyLayoutCustomization
+        Assert.False(vm.UseCustomLayout);
+        Assert.True(vm.HasAnyLayoutCustomization);
         Assert.True(vm.ShowTimer);
         Assert.Equal("135%", vm.TimeScaleText);
         Assert.Equal("15:00", vm.TimerSnapshot.FormattedTime);
+
+        // Dragging / setting a custom center activates UseCustomLayout
+        vm.SetElementCenter(CanvasElementId.Time, 0.35, 0.30, persist: true);
+        Assert.True(vm.UseCustomLayout);
 
         AppSettings persisted = settingsService.Load();
         Assert.True(persisted.Layout.UseCustomLayout);
@@ -165,6 +170,7 @@ public sealed class CanvasLayoutEditorTests : IDisposable
 
         vm.ResetLayoutToDefaults();
         Assert.False(vm.UseCustomLayout);
+        Assert.False(vm.HasAnyLayoutCustomization);
         Assert.Equal("100%", vm.TimeScaleText);
         Assert.True(vm.ShowDate);
         Assert.True(vm.ShowBattery);

@@ -240,7 +240,7 @@
 
                 <!-- Open Timer (T) -->
                 <Button x:Name="TimerButton"
-                        Margin="6,0,0,0"
+                        Margin="8,0,0,0"
                         Style="{StaticResource SubtleIconButtonStyle}"
                         Command="{Binding ToggleTimerPanelCommand}"
                         ToolTip="Open timer (T)"
@@ -277,7 +277,7 @@
 
                 <!-- Edit Interface Layout (E) -->
                 <Button x:Name="EditLayoutButton"
-                        Margin="6,0,0,0"
+                        Margin="8,0,0,0"
                         Style="{StaticResource SubtleIconButtonStyle}"
                         Command="{Binding ToggleEditModeCommand}"
                         ToolTip="Edit interface layout — drag and resize (E)"
@@ -311,8 +311,35 @@
                        IsHitTestVisible="False" />
 
             <!-- Right spacer balances the left 3-button cluster -->
-            <Border Grid.Column="2" Width="132" Height="40" IsHitTestVisible="False" />
+            <Border Grid.Column="2" Width="148" Height="44" IsHitTestVisible="False" />
         </Grid>
+
+        <!-- ================================================================
+             Non-focus-stealing Contextual Feedback Toast (e.g. Font cycle, Layout reset)
+             ================================================================ -->
+        <Border x:Name="FeedbackToast"
+                Panel.ZIndex="25"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="16,22,16,0"
+                Padding="14,7"
+                Background="{StaticResource ControlSurfaceBrush}"
+                BorderBrush="{StaticResource ControlBorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="20"
+                IsHitTestVisible="False"
+                Visibility="Collapsed"
+                Opacity="0"
+                AutomationProperties.LiveSetting="Polite">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="FeedbackToastTransform" Y="-8" />
+            </Border.RenderTransform>
+            <TextBlock x:Name="FeedbackToastText"
+                       FontFamily="{StaticResource UiFontFamily}"
+                       FontSize="13"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource PrimaryTextBrush}" />
+        </Border>
 
         <!-- ================================================================
              Interactive Interface Edit Mode Toolbar (Top-center + bottom hint)
@@ -447,7 +474,7 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     Margin="{Binding SettingsPanelMargin, ElementName=ClockWindow}"
-                    Width="336"
+                    Width="344"
                     MaxWidth="{Binding SettingsPanelMaxWidth, ElementName=ClockWindow}"
                     MaxHeight="{Binding SettingsPanelMaxHeight, ElementName=ClockWindow}"
                     Background="{StaticResource ControlSurfaceBrush}"
@@ -456,6 +483,9 @@
                     CornerRadius="12"
                     KeyboardNavigation.TabNavigation="Cycle"
                     AutomationProperties.Name="Timer panel">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="TimerPanelTransform" Y="0" />
+                </Border.RenderTransform>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -532,32 +562,39 @@
                             </Border>
 
                             <!-- Live readout inside drawer -->
-                            <StackPanel HorizontalAlignment="Center" Margin="0,2,0,12">
-                                <TextBlock Text="{Binding TimerSnapshot.FormattedTime}"
-                                           HorizontalAlignment="Center"
-                                           FontFamily="{StaticResource DisplayFontFamily}"
-                                           FontSize="42"
-                                           FontWeight="SemiBold"
-                                           Typography.NumeralAlignment="Tabular"
-                                           Typography.NumeralStyle="Lining">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                            <Border Background="#0E0E0E"
+                                    BorderBrush="#222222"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,10"
+                                    Margin="0,0,0,12">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding TimerSnapshot.FormattedTime}"
+                                               HorizontalAlignment="Center"
+                                               FontFamily="{StaticResource DisplayFontFamily}"
+                                               FontSize="42"
+                                               FontWeight="SemiBold"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Typography.NumeralStyle="Lining">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
 
-                                <TextBlock Text="{Binding TimerSnapshot.StatusLabel}"
-                                           HorizontalAlignment="Center"
-                                           FontSize="12.5"
-                                           Foreground="{StaticResource SecondaryTextBrush}"
-                                           Visibility="{Binding TimerSnapshot.HasStatusLabel, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
+                                    <TextBlock Text="{Binding TimerSnapshot.StatusLabel}"
+                                               HorizontalAlignment="Center"
+                                               FontSize="12.5"
+                                               Foreground="{StaticResource SecondaryTextBrush}"
+                                               Visibility="{Binding TimerSnapshot.HasStatusLabel, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Border>
 
                             <!-- Primary transport controls -->
                             <Grid Margin="0,0,0,14">
@@ -719,7 +756,7 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     Margin="{Binding SettingsPanelMargin, ElementName=ClockWindow}"
-                    Width="336"
+                    Width="352"
                     MaxWidth="{Binding SettingsPanelMaxWidth, ElementName=ClockWindow}"
                     MaxHeight="{Binding SettingsPanelMaxHeight, ElementName=ClockWindow}"
                     Background="{StaticResource ControlSurfaceBrush}"
@@ -728,6 +765,9 @@
                     CornerRadius="12"
                     KeyboardNavigation.TabNavigation="Cycle"
                     AutomationProperties.Name="Settings panel">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="SettingsPanelTransform" Y="0" />
+                </Border.RenderTransform>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -768,246 +808,245 @@
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled"
                                   Focusable="False">
-                        <StackPanel Margin="10,8,10,14">
+                        <StackPanel Margin="10,4,10,14">
 
-                            <!-- 1. Time format (12-hour / 24-hour segmented choice) -->
-                            <StackPanel Margin="8,2,8,8">
-                                <TextBlock Text="Time format"
-                                           FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="14"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           Margin="0,0,0,6" />
+                            <!-- Section 1: Clock -->
+                            <TextBlock Text="CLOCK" Style="{StaticResource SectionHeaderStyle}" />
+                            <Border Style="{StaticResource SectionCardStyle}">
+                                <StackPanel>
+                                    <StackPanel Margin="8,6,8,6">
+                                        <TextBlock Text="Time format"
+                                                   FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="13.5"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   Margin="0,0,0,6" />
 
-                                <Border Background="#0E0E0E"
-                                        BorderBrush="{StaticResource ControlBorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        Padding="3"
-                                        PreviewKeyDown="OnTimeFormatGroupPreviewKeyDown">
-                                    <Grid>
+                                        <Border Background="#0A0A0A"
+                                                BorderBrush="{StaticResource ControlBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="3"
+                                                PreviewKeyDown="OnTimeFormatGroupPreviewKeyDown">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="4" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <RadioButton x:Name="Format12HourOption"
+                                                             Grid.Column="0"
+                                                             TabIndex="10"
+                                                             GroupName="TimeFormatGroup"
+                                                             Content="12-hour"
+                                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                             IsChecked="{Binding Use12HourFormat, Mode=TwoWay}"
+                                                             AutomationProperties.Name="12-hour time format" />
+
+                                                <RadioButton x:Name="Format24HourOption"
+                                                             Grid.Column="2"
+                                                             TabIndex="11"
+                                                             GroupName="TimeFormatGroup"
+                                                             Content="24-hour"
+                                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                             IsChecked="{Binding Use24HourFormat, Mode=TwoWay}"
+                                                             AutomationProperties.Name="24-hour time format" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <CheckBox TabIndex="20"
+                                              Style="{StaticResource SettingToggleRowStyle}"
+                                              IsChecked="{Binding ShowSeconds, Mode=TwoWay}"
+                                              AutomationProperties.Name="Show seconds">
+                                        <TextBlock Text="Show seconds"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   FontSize="14" />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Section 2: Appearance & Layout -->
+                            <TextBlock Text="APPEARANCE &amp; LAYOUT" Style="{StaticResource SectionHeaderStyle}" />
+                            <Border Style="{StaticResource SectionCardStyle}">
+                                <StackPanel>
+                                    <StackPanel Margin="8,6,8,8">
+                                        <TextBlock Text="Clock font"
+                                                   FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="13.5"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   Margin="0,0,0,6" />
+
+                                        <ComboBox TabIndex="30"
+                                                  Style="{StaticResource DarkComboBoxStyle}"
+                                                  ItemsSource="{Binding ClockFontOptions}"
+                                                  SelectedItem="{Binding SelectedClockFontOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  AutomationProperties.Name="Select clock font"
+                                                  ToolTip="Choose clock font or 7-Segment LED display (F to cycle)" />
+                                    </StackPanel>
+
+                                    <StackPanel Margin="8,2,8,8">
+                                        <TextBlock Text="Clock weight"
+                                                   FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="13.5"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   Margin="0,0,0,6" />
+
+                                        <Border Background="#0A0A0A"
+                                                BorderBrush="{StaticResource ControlBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="4" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="4" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <RadioButton Grid.Column="0"
+                                                             TabIndex="31"
+                                                             GroupName="TimeWeightGroup"
+                                                             Content="Light"
+                                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                             IsChecked="{Binding IsTimeWeightLight, Mode=TwoWay}" />
+
+                                                <RadioButton Grid.Column="2"
+                                                             TabIndex="32"
+                                                             GroupName="TimeWeightGroup"
+                                                             Content="Regular"
+                                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                             IsChecked="{Binding IsTimeWeightRegular, Mode=TwoWay}" />
+
+                                                <RadioButton Grid.Column="4"
+                                                             TabIndex="33"
+                                                             GroupName="TimeWeightGroup"
+                                                             Content="Bold"
+                                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                             IsChecked="{Binding IsTimeWeightSemiBold, Mode=TwoWay}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="8,2,8,8">
+                                        <Grid Margin="0,0,0,2">
+                                            <TextBlock Text="Brightness"
+                                                       FontSize="13.5"
+                                                       Foreground="{StaticResource PrimaryTextBrush}" />
+                                            <TextBlock Text="{Binding DisplayBrightnessText}"
+                                                       HorizontalAlignment="Right"
+                                                       FontSize="13"
+                                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                                       Typography.NumeralAlignment="Tabular" />
+                                        </Grid>
+                                        <Slider TabIndex="34"
+                                                Minimum="0.35"
+                                                Maximum="1.0"
+                                                TickFrequency="0.05"
+                                                SmallChange="0.05"
+                                                LargeChange="0.1"
+                                                Style="{StaticResource DarkSliderStyle}"
+                                                Value="{Binding DisplayBrightness, Mode=TwoWay}"
+                                                AutomationProperties.Name="Display brightness" />
+                                    </StackPanel>
+
+                                    <Grid Margin="8,2,8,6">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="4" />
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
-                                        <RadioButton x:Name="Format12HourOption"
-                                                     Grid.Column="0"
-                                                     TabIndex="10"
-                                                     GroupName="TimeFormatGroup"
-                                                     Content="12-hour"
-                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                     IsChecked="{Binding Use12HourFormat, Mode=TwoWay}"
-                                                     AutomationProperties.Name="12-hour time format" />
+                                        <Button Grid.Column="0"
+                                                TabIndex="35"
+                                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Content="Edit interface layout"
+                                                Command="{Binding EnterEditModeCommand}"
+                                                AutomationProperties.Name="Edit interface layout"
+                                                ToolTip="Drag and resize time, date, battery, and timer (E)" />
 
-                                        <RadioButton x:Name="Format24HourOption"
-                                                     Grid.Column="2"
-                                                     TabIndex="11"
-                                                     GroupName="TimeFormatGroup"
-                                                     Content="24-hour"
-                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                     IsChecked="{Binding Use24HourFormat, Mode=TwoWay}"
-                                                     AutomationProperties.Name="24-hour time format" />
+                                        <Button Grid.Column="1"
+                                                TabIndex="36"
+                                                Margin="8,0,0,0"
+                                                MinWidth="68"
+                                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Content="Reset"
+                                                Command="{Binding ResetLayoutCommand}"
+                                                Visibility="{Binding HasAnyLayoutCustomization, Converter={StaticResource BoolToVisibility}}"
+                                                AutomationProperties.Name="Reset layout to default"
+                                                ToolTip="Reset positions and sizes to default" />
                                     </Grid>
-                                </Border>
-                            </StackPanel>
-
-                            <!-- 2. Show seconds -->
-                            <CheckBox TabIndex="20"
-                                      Style="{StaticResource SettingToggleRowStyle}"
-                                      IsChecked="{Binding ShowSeconds, Mode=TwoWay}"
-                                      AutomationProperties.Name="Show seconds">
-                                <TextBlock Text="Show seconds"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           FontSize="14" />
-                            </CheckBox>
-
-                            <!-- 3. Start in full screen -->
-                            <CheckBox TabIndex="30"
-                                      Style="{StaticResource SettingToggleRowStyle}"
-                                      IsChecked="{Binding StartInFullScreen, Mode=TwoWay}"
-                                      AutomationProperties.Name="Start in full screen">
-                                <TextBlock Text="Start in full screen"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           FontSize="14" />
-                            </CheckBox>
-
-                            <!-- 4. Always on top -->
-                            <CheckBox TabIndex="40"
-                                      Style="{StaticResource SettingToggleRowStyle}"
-                                      IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
-                                      AutomationProperties.Name="Always on top">
-                                <StackPanel>
-                                    <TextBlock Text="Always on top"
-                                               Foreground="{StaticResource PrimaryTextBrush}"
-                                               FontSize="14" />
-                                    <TextBlock Text="Keep the clock above other windows."
-                                               Foreground="{StaticResource SecondaryTextBrush}"
-                                               FontSize="12"
-                                               Margin="0,2,0,0"
-                                               TextWrapping="Wrap" />
                                 </StackPanel>
-                            </CheckBox>
+                            </Border>
 
-                            <!-- 5. Keep screen awake -->
-                            <CheckBox TabIndex="50"
-                                      Style="{StaticResource SettingToggleRowStyle}"
-                                      IsChecked="{Binding KeepScreenAwake, Mode=TwoWay}"
-                                      ToolTip="Prevents display and system idle sleep while enabled; restores normal power behavior when disabled or closed."
-                                      AutomationProperties.Name="Keep screen awake">
+                            <!-- Section 3: Window & Power -->
+                            <TextBlock Text="WINDOW &amp; POWER" Style="{StaticResource SectionHeaderStyle}" />
+                            <Border Style="{StaticResource SectionCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="Keep screen awake"
-                                               Foreground="{StaticResource PrimaryTextBrush}"
-                                               FontSize="14" />
-                                    <TextBlock Text="Prevent display sleep while enabled."
-                                               Foreground="{StaticResource SecondaryTextBrush}"
-                                               FontSize="12"
-                                               Margin="0,2,0,0"
-                                               TextWrapping="Wrap" />
+                                    <CheckBox TabIndex="40"
+                                              Style="{StaticResource SettingToggleRowStyle}"
+                                              IsChecked="{Binding StartInFullScreen, Mode=TwoWay}"
+                                              AutomationProperties.Name="Start in full screen">
+                                        <TextBlock Text="Start in full screen"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   FontSize="14" />
+                                    </CheckBox>
+
+                                    <CheckBox TabIndex="41"
+                                              Style="{StaticResource SettingToggleRowStyle}"
+                                              IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
+                                              AutomationProperties.Name="Always on top">
+                                        <StackPanel>
+                                            <TextBlock Text="Always on top"
+                                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                                       FontSize="14" />
+                                            <TextBlock Text="Keep the clock above other windows."
+                                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                                       FontSize="12"
+                                                       Margin="0,2,0,0"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+
+                                    <CheckBox TabIndex="42"
+                                              Style="{StaticResource SettingToggleRowStyle}"
+                                              IsChecked="{Binding KeepScreenAwake, Mode=TwoWay}"
+                                              ToolTip="Prevents display and system idle sleep while enabled; restores normal power behavior when disabled or closed."
+                                              AutomationProperties.Name="Keep screen awake">
+                                        <StackPanel>
+                                            <TextBlock Text="Keep screen awake"
+                                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                                       FontSize="14" />
+                                            <TextBlock Text="Prevent display sleep while enabled."
+                                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                                       FontSize="12"
+                                                       Margin="0,2,0,0"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+
+                                    <StackPanel Margin="8,4,8,6">
+                                        <TextBlock Text="Monitor"
+                                                   FontFamily="{StaticResource UiFontFamily}"
+                                                   FontSize="13.5"
+                                                   Foreground="{StaticResource PrimaryTextBrush}"
+                                                   Margin="0,0,0,6" />
+
+                                        <ComboBox TabIndex="43"
+                                                  Style="{StaticResource DarkComboBoxStyle}"
+                                                  ItemsSource="{Binding Monitors}"
+                                                  SelectedItem="{Binding SelectedMonitor, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayLabel"
+                                                  AutomationProperties.Name="Select display monitor" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </CheckBox>
+                            </Border>
 
-                            <!-- 6. Monitor selector -->
-                            <StackPanel Margin="8,6,8,2">
-                                <TextBlock Text="Monitor"
-                                           FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="14"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           Margin="0,0,0,6" />
-
-                                <ComboBox TabIndex="60"
-                                          Style="{StaticResource DarkComboBoxStyle}"
-                                          ItemsSource="{Binding Monitors}"
-                                          SelectedItem="{Binding SelectedMonitor, Mode=TwoWay}"
-                                          DisplayMemberPath="DisplayLabel"
-                                          AutomationProperties.Name="Select display monitor" />
-                            </StackPanel>
-
-                            <!-- Interface Editing & Appearance Section -->
-                            <Border Height="1"
-                                    Margin="8,12,8,10"
-                                    Background="{StaticResource ControlDividerBrush}" />
-
-                            <!-- Clock Font / Style Selector (including 7-Segment LED) -->
-                            <StackPanel Margin="8,0,8,10">
-                                <TextBlock Text="Clock font"
-                                           FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="14"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           Margin="0,0,0,6" />
-
-                                <ComboBox TabIndex="61"
-                                          Style="{StaticResource DarkComboBoxStyle}"
-                                          ItemsSource="{Binding ClockFontOptions}"
-                                          SelectedItem="{Binding SelectedClockFontOption, Mode=TwoWay}"
-                                          DisplayMemberPath="DisplayName"
-                                          AutomationProperties.Name="Select clock font"
-                                          ToolTip="Choose clock font or 7-Segment LED display (F to cycle)" />
-                            </StackPanel>
-
-                            <!-- Clock Weight -->
-                            <StackPanel Margin="8,0,8,10">
-                                <TextBlock Text="Clock weight"
-                                           FontFamily="{StaticResource UiFontFamily}"
-                                           FontSize="14"
-                                           Foreground="{StaticResource PrimaryTextBrush}"
-                                           Margin="0,0,0,6" />
-
-                                <Border Background="#0E0E0E"
-                                        BorderBrush="{StaticResource ControlBorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        Padding="3">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="4" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="4" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-
-                                        <RadioButton Grid.Column="0"
-                                                     TabIndex="62"
-                                                     GroupName="TimeWeightGroup"
-                                                     Content="Light"
-                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                     IsChecked="{Binding IsTimeWeightLight, Mode=TwoWay}" />
-
-                                        <RadioButton Grid.Column="2"
-                                                     TabIndex="63"
-                                                     GroupName="TimeWeightGroup"
-                                                     Content="Regular"
-                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                     IsChecked="{Binding IsTimeWeightRegular, Mode=TwoWay}" />
-
-                                        <RadioButton Grid.Column="4"
-                                                     TabIndex="64"
-                                                     GroupName="TimeWeightGroup"
-                                                     Content="Bold"
-                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                     IsChecked="{Binding IsTimeWeightSemiBold, Mode=TwoWay}" />
-                                    </Grid>
-                                </Border>
-                            </StackPanel>
-
-                            <!-- Display Brightness -->
-                            <StackPanel Margin="8,0,8,10">
-                                <Grid Margin="0,0,0,2">
-                                    <TextBlock Text="Brightness"
-                                               FontSize="14"
-                                               Foreground="{StaticResource PrimaryTextBrush}" />
-                                    <TextBlock Text="{Binding DisplayBrightnessText}"
-                                               HorizontalAlignment="Right"
-                                               FontSize="13"
-                                               Foreground="{StaticResource SecondaryTextBrush}"
-                                               Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Slider TabIndex="65"
-                                        Minimum="0.35"
-                                        Maximum="1.0"
-                                        TickFrequency="0.05"
-                                        SmallChange="0.05"
-                                        LargeChange="0.1"
-                                        Style="{StaticResource DarkSliderStyle}"
-                                        Value="{Binding DisplayBrightness, Mode=TwoWay}"
-                                        AutomationProperties.Name="Display brightness" />
-                            </StackPanel>
-
-                            <!-- Edit Interface Layout + Reset -->
-                            <Grid Margin="8,0,8,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <Button Grid.Column="0"
-                                        TabIndex="66"
-                                        Style="{StaticResource SecondaryActionButtonStyle}"
-                                        Content="Edit interface layout"
-                                        Command="{Binding EnterEditModeCommand}"
-                                        AutomationProperties.Name="Edit interface layout"
-                                        ToolTip="Drag and resize time, date, battery, and timer (E)" />
-
-                                <Button Grid.Column="1"
-                                        TabIndex="67"
-                                        Margin="8,0,0,0"
-                                        MinWidth="68"
-                                        Style="{StaticResource SecondaryActionButtonStyle}"
-                                        Content="Reset"
-                                        Command="{Binding ResetLayoutCommand}"
-                                        Visibility="{Binding UseCustomLayout, Converter={StaticResource BoolToVisibility}}"
-                                        AutomationProperties.Name="Reset layout to default"
-                                        ToolTip="Reset positions and sizes to default" />
-                            </Grid>
-
-                            <!-- Divider before window and exit actions -->
-                            <Border Height="1"
-                                    Margin="8,12,8,10"
-                                    Background="{StaticResource ControlDividerBrush}" />
-
+                            <!-- Section 4: Actions -->
                             <Button TabIndex="70"
-                                    Margin="8,0,8,0"
+                                    Margin="4,6,4,0"
                                     Style="{StaticResource SecondaryActionButtonStyle}"
                                     Content="{Binding FullScreenActionLabel}"
                                     Command="{Binding ToggleFullScreenCommand}"
@@ -1015,7 +1054,7 @@
                                     ToolTip="Toggle full screen (F11)" />
 
                             <Button TabIndex="80"
-                                    Margin="8,10,8,0"
+                                    Margin="4,10,4,0"
                                     Style="{StaticResource DangerActionButtonStyle}"
                                     Content="Close app"
                                     Command="{Binding CloseAppCommand}"
