@@ -67,9 +67,9 @@ public sealed class InterfaceLayoutSettings
     public ElementLayout Battery { get; set; } = CreateDefaultBattery();
     public ElementLayout Timer { get; set; } = CreateDefaultTimer();
 
-    public static ElementLayout CreateDefaultTime() => new() { CenterX = 0.50, CenterY = 0.45, Scale = 1.0 };
-    public static ElementLayout CreateDefaultDate() => new() { CenterX = 0.50, CenterY = 0.62, Scale = 1.0 };
-    public static ElementLayout CreateDefaultBattery() => new() { CenterX = 0.92, CenterY = 0.06, Scale = 1.0 };
+    public static ElementLayout CreateDefaultTime() => new() { CenterX = 0.50, CenterY = 0.44, Scale = 1.0 };
+    public static ElementLayout CreateDefaultDate() => new() { CenterX = 0.50, CenterY = 0.58, Scale = 1.0 };
+    public static ElementLayout CreateDefaultBattery() => new() { CenterX = 0.40, CenterY = 0.65, Scale = 1.0 };
     public static ElementLayout CreateDefaultTimer() => new() { CenterX = 0.50, CenterY = 0.78, Scale = 1.0 };
 
     public ElementLayout GetElement(CanvasElementId id) => id switch

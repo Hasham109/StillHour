@@ -424,3 +424,5 @@ C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Rele
 C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Release\net10.0-windows\win-x64\StillHour.pdb
 C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Release\net10.0-windows\win-x64\StillHour.Windows.genruntimeconfig.cache
 C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Release\net10.0-windows\win-x64\ref\StillHour.dll
+C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Release\net10.0-windows\win-x64\FocusTimerWindow.g.cs
+C:\Users\Study\Desktop\Profeshional Applications\part\StillHour.Windows\obj\Release\net10.0-windows\win-x64\FocusTimerWindow.baml

@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _toastHideTimer;
 
     private HwndSource? _hwndSource;
+    private FocusTimerWindow? _focusTimerWindow;
     private Point? _lastPointerPosition;
     private Rect? _savedNormalBounds;
     private WindowState _savedNormalWindowState = WindowState.Normal;
@@ -82,6 +83,7 @@ public partial class MainWindow : Window
         _viewModel.MonitorSelectionChanged += OnMonitorSelectionChanged;
         _viewModel.ClockFormatChanged += OnClockFormatChanged;
         _viewModel.LayoutChanged += OnLayoutChanged;
+        _viewModel.FocusTimerWindowRequested += OnFocusTimerWindowRequested;
         _viewModel.CloseAppRequested += OnCloseAppRequested;
 
         PreviewKeyDown += OnWindowPreviewKeyDown;
@@ -182,7 +184,14 @@ public partial class MainWindow : Window
         _viewModel.MonitorSelectionChanged -= OnMonitorSelectionChanged;
         _viewModel.ClockFormatChanged -= OnClockFormatChanged;
         _viewModel.LayoutChanged -= OnLayoutChanged;
+        _viewModel.FocusTimerWindowRequested -= OnFocusTimerWindowRequested;
         _viewModel.CloseAppRequested -= OnCloseAppRequested;
+
+        if (_focusTimerWindow is not null)
+        {
+            _focusTimerWindow.Close();
+            _focusTimerWindow = null;
+        }
 
         _viewModel.Dispose();
         base.OnClosed(e);
@@ -506,6 +515,36 @@ public partial class MainWindow : Window
     {
         _viewModel.IsTimerPanelOpen = false;
         e.Handled = true;
+    }
+
+    private void OnTimerModeOptionClick(object sender, RoutedEventArgs e)
+    {
+        OpenOrFocusTimerWindow();
+    }
+
+    private void OnFocusTimerWindowRequested(object? sender, EventArgs e)
+    {
+        OpenOrFocusTimerWindow();
+    }
+
+    private void OpenOrFocusTimerWindow()
+    {
+        if (_focusTimerWindow is not null)
+        {
+            if (_focusTimerWindow.WindowState == WindowState.Minimized)
+            {
+                _focusTimerWindow.WindowState = WindowState.Normal;
+            }
+
+            _focusTimerWindow.Activate();
+            return;
+        }
+
+        _viewModel.IsTimerPanelOpen = false;
+        _focusTimerWindow = new FocusTimerWindow(_viewModel, _viewModel.IsFullScreen);
+        _focusTimerWindow.Closed += (_, _) => _focusTimerWindow = null;
+        _focusTimerWindow.Show();
+        _focusTimerWindow.Activate();
     }
 
     private void OnCanvasMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -1025,16 +1064,8 @@ public partial class MainWindow : Window
 
         if (!_viewModel.UseCustomLayout)
         {
-            // Default calm desk-clock composition: top-right battery, optically centered Time + Date (+ optional Timer).
-            if (BatteryWidget.Visibility == Visibility.Visible)
-            {
-                double bw = GetMeasuredWidth(BatteryWidget);
-                double bLeft = Math.Max(safeMargin, cw - inset - bw + WidgetInnerPaddingDip);
-                double bTop = Math.Max(4.0, inset - WidgetInnerPaddingDip);
-                Canvas.SetLeft(BatteryWidget, Math.Round(bLeft));
-                Canvas.SetTop(BatteryWidget, Math.Round(bTop));
-            }
-
+            // Default calm desk-clock composition (ui-ux-pro-max hierarchy):
+            // Centered Time + Date, with Battery anchored directly below Date aligned to Date's left edge.
             double tw = GetMeasuredWidth(TimeWidget);
             double th = GetMeasuredHeight(TimeWidget);
 
@@ -1042,32 +1073,50 @@ public partial class MainWindow : Window
             double dw = hasDate ? GetMeasuredWidth(DateWidget) : 0;
             double dh = hasDate ? GetMeasuredHeight(DateWidget) : 0;
 
+            bool hasBattery = BatteryWidget.Visibility == Visibility.Visible;
+            double bw = hasBattery ? GetMeasuredWidth(BatteryWidget) : 0;
+            double bh = hasBattery ? GetMeasuredHeight(BatteryWidget) : 0;
+
             bool hasTimer = TimerWidget.Visibility == Visibility.Visible;
             double mrw = hasTimer ? GetMeasuredWidth(TimerWidget) : 0;
             double mrh = hasTimer ? GetMeasuredHeight(TimerWidget) : 0;
 
-            // Compensate for the 10-DIP inner widget padding so the visual gap matches our calm default lockup.
-            double timeDateStep = _currentMetrics.TimeDateGap - (WidgetInnerPaddingDip * 1.6);
+            // 4-DIP spacing scale: tight lockup between Time -> Date -> left-aligned Battery.
+            double timeDateStep = _currentMetrics.TimeDateGap - (WidgetInnerPaddingDip * 1.4);
+            double dateBatteryStep = -4.0; // Compensates for 10-DIP inner widget padding on both widgets (~16 DIP visual gap)
             double timerStep = 14.0;
 
             double groupHeight = th
                 + (hasDate ? timeDateStep + dh : 0)
+                + (hasBattery ? dateBatteryStep + bh : 0)
                 + (hasTimer ? timerStep + mrh : 0);
 
             double minTop = inset + _currentMetrics.ChromeRowMinHeight - WidgetInnerPaddingDip;
             double maxTop = Math.Max(minTop, ch - inset - _currentMetrics.ChromeRowMinHeight - groupHeight + WidgetInnerPaddingDip);
             double startTop = Math.Clamp(((ch - groupHeight) / 2.0) - _currentMetrics.ClockVerticalOffset, minTop, maxTop);
 
-            Canvas.SetLeft(TimeWidget, Math.Round((cw - tw) / 2.0));
+            double timeLeft = Math.Round((cw - tw) / 2.0);
+            Canvas.SetLeft(TimeWidget, timeLeft);
             Canvas.SetTop(TimeWidget, Math.Round(startTop));
 
+            double dateLeft = hasDate ? Math.Round((cw - dw) / 2.0) : timeLeft;
             double cursorY = startTop + th;
             if (hasDate)
             {
                 cursorY += timeDateStep;
-                Canvas.SetLeft(DateWidget, Math.Round((cw - dw) / 2.0));
+                Canvas.SetLeft(DateWidget, dateLeft);
                 Canvas.SetTop(DateWidget, Math.Round(cursorY));
                 cursorY += dh;
+            }
+
+            if (hasBattery)
+            {
+                // Align Battery directly below Date on its left-most edge (or Time's left edge if Date is hidden).
+                double batteryLeft = Math.Max(safeMargin, dateLeft);
+                cursorY += dateBatteryStep;
+                Canvas.SetLeft(BatteryWidget, Math.Round(batteryLeft));
+                Canvas.SetTop(BatteryWidget, Math.Round(cursorY));
+                cursorY += bh;
             }
 
             if (hasTimer)

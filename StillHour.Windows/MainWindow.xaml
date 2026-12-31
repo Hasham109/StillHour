@@ -554,6 +554,7 @@
                                                  Content="Countdown"
                                                  Style="{StaticResource SegmentedRadioButtonStyle}"
                                                  IsChecked="{Binding IsTimerCountdownMode, Mode=TwoWay}"
+                                                 Click="OnTimerModeOptionClick"
                                                  AutomationProperties.Name="Countdown mode" />
 
                                     <RadioButton x:Name="TimerStopwatchOption"
@@ -563,6 +564,7 @@
                                                  Content="Stopwatch"
                                                  Style="{StaticResource SegmentedRadioButtonStyle}"
                                                  IsChecked="{Binding IsTimerStopwatchMode, Mode=TwoWay}"
+                                                 Click="OnTimerModeOptionClick"
                                                  AutomationProperties.Name="Stopwatch mode" />
                                 </Grid>
                             </Border>
@@ -741,6 +743,12 @@
                                            Foreground="{StaticResource PrimaryTextBrush}"
                                            FontSize="14" />
                             </CheckBox>
+
+                            <Button Margin="0,10,0,0"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Content="Open focus window"
+                                    Command="{Binding OpenFocusTimerWindowCommand}"
+                                    AutomationProperties.Name="Open dedicated countdown or stopwatch window" />
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

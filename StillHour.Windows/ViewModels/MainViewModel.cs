@@ -47,6 +47,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public event EventHandler<MonitorInfo>? MonitorSelectionChanged;
     public event EventHandler? ClockFormatChanged;
     public event EventHandler? LayoutChanged;
+    public event EventHandler? FocusTimerWindowRequested;
     public event EventHandler? CloseAppRequested;
 
     public MainViewModel(
@@ -131,6 +132,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ExitEditModeCommand = new RelayCommand(() => IsEditMode = false);
 
         ToggleFullScreenCommand = new RelayCommand(() => FullScreenToggleRequested?.Invoke(this, EventArgs.Empty));
+        OpenFocusTimerWindowCommand = new RelayCommand(() => FocusTimerWindowRequested?.Invoke(this, EventArgs.Empty));
         CloseAppCommand = new RelayCommand(() => CloseAppRequested?.Invoke(this, EventArgs.Empty));
 
         // Timer commands
@@ -183,6 +185,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand ToggleEditModeCommand { get; }
     public ICommand ExitEditModeCommand { get; }
     public ICommand ToggleFullScreenCommand { get; }
+    public ICommand OpenFocusTimerWindowCommand { get; }
     public ICommand CloseAppCommand { get; }
 
     public ICommand TimerToggleStartPauseCommand { get; }
@@ -244,9 +247,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _timerSnapshot.IsCountdown;
         set
         {
-            if (value && !_timerSnapshot.IsCountdown)
+            if (value)
             {
-                _timerService.SetMode(TimerMode.Countdown);
+                if (!_timerSnapshot.IsCountdown)
+                {
+                    _timerService.SetMode(TimerMode.Countdown);
+                }
+
+                FocusTimerWindowRequested?.Invoke(this, EventArgs.Empty);
             }
         }
     }
@@ -256,9 +264,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _timerSnapshot.IsStopwatch;
         set
         {
-            if (value && !_timerSnapshot.IsStopwatch)
+            if (value)
             {
-                _timerService.SetMode(TimerMode.Stopwatch);
+                if (!_timerSnapshot.IsStopwatch)
+                {
+                    _timerService.SetMode(TimerMode.Stopwatch);
+                }
+
+                FocusTimerWindowRequested?.Invoke(this, EventArgs.Empty);
             }
         }
     }

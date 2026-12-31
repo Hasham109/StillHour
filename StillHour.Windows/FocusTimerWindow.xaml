@@ -1,0 +1,229 @@
+<Window x:Class="StillHour.Windows.FocusTimerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:StillHour.Windows.Controls"
+        xmlns:converters="clr-namespace:StillHour.Windows.Converters"
+        xmlns:models="clr-namespace:StillHour.Windows.Models"
+        x:Name="FocusWindow"
+        Title="StillHour — Focus Timer"
+        Icon="Assets/StillHour.ico"
+        Background="{StaticResource CanvasBrush}"
+        Foreground="{StaticResource PrimaryTextBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        MinWidth="460"
+        MinHeight="320"
+        Width="1024"
+        Height="640"
+        WindowStartupLocation="Manual"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        Focusable="True"
+        FocusVisualStyle="{x:Null}"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto">
+
+    <Window.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+    </Window.Resources>
+
+    <Grid Background="{StaticResource CanvasBrush}">
+        <!-- Centered pure-black Countdown / Stopwatch display -->
+        <Grid Opacity="{Binding DisplayBrightness}"
+              Margin="{Binding SafeInset, ElementName=FocusWindow}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <!-- Subtle mode / state caption (Timer / Stopwatch / Paused / Time's up) -->
+                <TextBlock HorizontalAlignment="Center"
+                           Margin="0,0,0,10"
+                           FontFamily="{StaticResource UiFontFamily}"
+                           FontSize="{Binding CaptionFontSize, ElementName=FocusWindow}"
+                           FontWeight="Medium"
+                           Text="{Binding TimerSnapshot.StatusLabel}"
+                           Visibility="{Binding TimerSnapshot.HasStatusLabel, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard x:Name="FocusCompletePulse">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 From="1.0"
+                                                                 To="0.45"
+                                                                 Duration="0:0:1.2"
+                                                                 AutoReverse="True"
+                                                                 RepeatBehavior="Forever">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <SineEase EasingMode="EaseInOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <StopStoryboard BeginStoryboardName="FocusCompletePulse" />
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <!-- Standard typeface animated digits (Split-Flap / Roller / Calm / Still) -->
+                <controls:AnimatedClockDigits Text="{Binding TimerSnapshot.FormattedTime}"
+                                              ClockFontFamily="{Binding ClockFontFamily}"
+                                              FontSize="{Binding DigitFontSize, ElementName=FocusWindow}"
+                                              FontWeight="{Binding TimeFontWeightValue}"
+                                              MotionStyle="{Binding ClockMotionStyleValue}"
+                                              Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource InverseBoolToVisibility}}"
+                                              AutomationProperties.Name="{Binding TimerSnapshot.AccessibleDescription}">
+                    <controls:AnimatedClockDigits.Style>
+                        <Style TargetType="{x:Type controls:AnimatedClockDigits}">
+                            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:AnimatedClockDigits.Style>
+                </controls:AnimatedClockDigits>
+
+                <!-- Vector 7-Segment LED digits -->
+                <controls:SevenSegmentDisplay HorizontalAlignment="Center"
+                                              Margin="4,8,4,8"
+                                              Text="{Binding TimerSnapshot.FormattedTime}"
+                                              DigitHeight="{Binding SevenSegmentDigitHeight, ElementName=FocusWindow}"
+                                              SlantDegrees="{Binding SevenSegmentSlantDegrees}"
+                                              SegmentWeight="{Binding TimeFontWeightValue}"
+                                              AnimateColon="{Binding IsClockColonAnimated}"
+                                              Visibility="{Binding IsSevenSegmentFont, Converter={StaticResource BoolToVisibility}}"
+                                              AutomationProperties.Name="{Binding TimerSnapshot.AccessibleDescription}">
+                    <controls:SevenSegmentDisplay.Style>
+                        <Style TargetType="{x:Type controls:SevenSegmentDisplay}">
+                            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TimerSnapshot.IsCompleted}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:SevenSegmentDisplay.Style>
+                </controls:SevenSegmentDisplay>
+
+                <!-- Monochrome countdown progress rail -->
+                <Border Width="{Binding RailWidth, ElementName=FocusWindow}"
+                        Height="4"
+                        Margin="0,18,0,0"
+                        CornerRadius="2"
+                        Background="#242424"
+                        HorizontalAlignment="Center"
+                        ClipToBounds="True">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TimerSnapshot.State}" Value="{x:Static models:TimerRunState.Running}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TimerSnapshot.State}" Value="{x:Static models:TimerRunState.Paused}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TimerSnapshot.IsStopwatch}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Border HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            CornerRadius="2"
+                            Background="{StaticResource SecondaryTextBrush}"
+                            Width="{Binding RailProgressWidth, ElementName=FocusWindow}" />
+                </Border>
+            </StackPanel>
+
+            <!-- Quiet auto-hiding bottom controls (reveal on mouse move or Tab) -->
+            <Grid x:Name="TransientControlsBar"
+                  Grid.Row="1"
+                  VerticalAlignment="Bottom"
+                  Opacity="0"
+                  MouseEnter="OnControlsMouseEnter"
+                  MouseLeave="OnControlsMouseLeave"
+                  GotKeyboardFocus="OnControlsGotKeyboardFocus"
+                  LostKeyboardFocus="OnControlsLostKeyboardFocus">
+                <WrapPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Mode Switcher: Countdown / Stopwatch -->
+                    <Border Background="#0E0E0E"
+                            BorderBrush="{StaticResource ControlBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="3"
+                            Margin="0,4,10,4">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton GroupName="FocusModeGroup"
+                                         Content="Countdown"
+                                         Style="{StaticResource SegmentedRadioButtonStyle}"
+                                         IsChecked="{Binding IsTimerCountdownMode, Mode=TwoWay}"
+                                         AutomationProperties.Name="Switch to countdown mode" />
+                            <RadioButton GroupName="FocusModeGroup"
+                                         Margin="4,0,0,0"
+                                         Content="Stopwatch"
+                                         Style="{StaticResource SegmentedRadioButtonStyle}"
+                                         IsChecked="{Binding IsTimerStopwatchMode, Mode=TwoWay}"
+                                         AutomationProperties.Name="Switch to stopwatch mode" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Transport Controls -->
+                    <Button Content="{Binding TimerSnapshot.PrimaryActionLabel}"
+                            Margin="0,4,8,4"
+                            MinWidth="84"
+                            Style="{StaticResource PrimaryActionButtonStyle}"
+                            Command="{Binding TimerToggleStartPauseCommand}"
+                            ToolTip="Start or pause (Space)"
+                            AutomationProperties.Name="{Binding TimerSnapshot.PrimaryActionLabel}" />
+
+                    <Button Content="Reset"
+                            Margin="0,4,8,4"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            Command="{Binding TimerResetCommand}"
+                            ToolTip="Reset (R)"
+                            AutomationProperties.Name="Reset timer" />
+
+                    <Button Content="+1m"
+                            Margin="0,4,10,4"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            Command="{Binding TimerAddOneMinuteCommand}"
+                            Visibility="{Binding IsTimerCountdownMode, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="Add 1 minute"
+                            AutomationProperties.Name="Add one minute" />
+
+                    <!-- Window & Back to Clock actions -->
+                    <Button Content="{Binding FocusFullScreenButtonLabel, ElementName=FocusWindow}"
+                            Margin="0,4,8,4"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            Click="OnToggleFullScreenClick"
+                            ToolTip="Toggle full screen (F11)"
+                            AutomationProperties.Name="Toggle full screen" />
+
+                    <Button Content="Back to clock"
+                            Margin="0,4,0,4"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            Click="OnBackToClockClick"
+                            ToolTip="Return to main clock (Esc)"
+                            AutomationProperties.Name="Return to main clock" />
+                </WrapPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
